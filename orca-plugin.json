@@ -4,22 +4,46 @@
   "execution": "sandboxed-ui",
   "id": "carve-preview",
   "name": "Carve Preview",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Adds a Preview view to Carve (.crv) files: the rendered document, updated as you type, with the standard Carve extensions.",
   "license": "MIT",
   "repository": "https://github.com/markup-carve/orca-carve",
   "engines": {
     "orca": ">=1.4.248"
   },
+  "screenshots": [
+    {
+      "path": "images/screenshot-dark.png",
+      "caption": "Preview in Orca's dark theme: highlighted code, callouts and code groups",
+      "theme": "dark",
+      "alt": "A Carve document in the Preview view with a table of contents, highlighted JavaScript, PHP, Carve and CSV code blocks and a code group"
+    },
+    {
+      "path": "images/screenshot-light.png",
+      "caption": "The same document in the light theme",
+      "theme": "light",
+      "alt": "The same Carve preview in a light theme"
+    }
+  ],
   "contributes": {
     "customEditors": [
       {
         "id": "preview",
         "title": "Preview",
-        "extensions": [".crv"],
+        "extensions": [
+          ".crv"
+        ],
         "entry": "editor/preview.html",
         "priority": "option",
         "contentKind": "text"
+      }
+    ],
+    "newFiles": [
+      {
+        "id": "carve",
+        "title": "New Carve document",
+        "extension": ".crv",
+        "template": "templates/new.crv"
       }
     ]
   },

@@ -1,96 +1,120 @@
-/* global orca, carveOrca */
+import { highlightBlocks } from './features/highlight.js'
+import { renderMath } from './features/math.js'
+import { renderDiagrams, rethemeMermaid, rethemeCharts, destroyCharts } from './features/diagrams.js'
+import { replaceImages } from './features/images.js'
+import { anchorPosition, restorePosition } from './features/scroll.js'
+import { headingLinks, setupToolbar } from './features/toolbar.js'
+import { setupFind } from './features/find.js'
+
 const docEl = document.getElementById('doc')
 const problemsEl = document.getElementById('problems')
 const problemsSummary = document.getElementById('problems-summary')
 const problemsList = document.getElementById('problems-list')
-
-const RENDER_DELAY_MS = 120
-let pending = null
+const toolbar = setupToolbar(docEl, document.getElementById('toolbar'))
+const find = setupFind(docEl, document.getElementById('find-bar'))
 let timer = 0
-let rendered = false
+let lastSource
+let initialized = false
+let generation = 0
 
-function syncTheme() {
-  const root = document.documentElement
-  root.dataset.theme = root.classList.contains('dark') ? 'dark' : 'light'
+function theme() {
+  const value = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+  document.documentElement.dataset.theme = value
+  document.getElementById('hljs-light').disabled = value === 'dark'
+  document.getElementById('hljs-dark').disabled = value === 'light'
+  return value
 }
-
-// Diagnostic ranges are UTF-8 byte offsets.
 function lineOf(bytes, offset) {
   let line = 1
-  const end = Math.min(offset, bytes.length)
-  for (let i = 0; i < end; i++) if (bytes[i] === 10) line++
+  for (let i = 0; i < Math.min(offset, bytes.length); i++) if (bytes[i] === 10) line++
   return line
 }
-
 function showProblems(source, diagnostics) {
-  problemsList.textContent = ''
-  if (diagnostics.length === 0) {
-    problemsEl.hidden = true
-    return
-  }
+  problemsList.replaceChildren()
+  problemsEl.hidden = !diagnostics.length
+  if (!diagnostics.length) return
   const bytes = new TextEncoder().encode(source)
-  for (const d of diagnostics) {
-    const li = document.createElement('li')
-    const where = d.range ? `line ${lineOf(bytes, d.range.startOffset)}: ` : ''
+  for (const diagnostic of diagnostics) {
+    const item = document.createElement('li')
+    const where = diagnostic.range ? `line ${lineOf(bytes, diagnostic.range.startOffset)}: ` : ''
     const code = document.createElement('code')
-    code.textContent = d.code ?? d.severity ?? 'note'
-    li.append(code, ` ${where}${d.message ?? ''}`)
-    problemsList.append(li)
+    code.textContent = diagnostic.code ?? diagnostic.severity ?? 'note'
+    item.append(code, ` ${where}${diagnostic.message ?? ''}`)
+    problemsList.append(item)
   }
   problemsSummary.textContent = `${diagnostics.length} render ${diagnostics.length === 1 ? 'note' : 'notes'}`
-  problemsEl.hidden = false
 }
-
-function render(source) {
+function showError(error) {
+  docEl.querySelector('.preview-error')?.remove()
+  const box = document.createElement('div')
+  box.className = 'preview-error'
+  box.textContent = `Carve could not render this document:\n${error?.message ?? error}`
+  docEl.prepend(box)
+}
+async function render(source) {
+  if (source === lastSource) return
+  const current = ++generation
   let result
-  try {
-    result = carveOrca.renderPreview(source)
-  } catch (error) {
-    // Keep the last good render visible under the error.
-    docEl.querySelector('.preview-error')?.remove()
-    const box = document.createElement('div')
-    box.className = 'preview-error'
-    box.textContent = `Carve could not render this document:\n${error?.message ?? error}`
-    docEl.prepend(box)
-    return
-  }
-  docEl.innerHTML = result.html
+  try { result = carveOrca.renderPreview(source) } catch (error) { showError(error); return }
+  const anchor = anchorPosition(docEl)
+  destroyCharts(docEl)
+  docEl.innerHTML = source.trim() ? result.html : '<p class="preview-empty">Start typing Carve in Source to see the preview.</p>'
+  lastSource = source
+  replaceImages(docEl)
+  headingLinks(docEl)
+  labelRelativeLinks()
+  toolbar.update()
   showProblems(source, result.diagnostics)
-}
-
-function schedule(doc) {
-  if (doc?.content?.kind !== 'text') return
-  if (!rendered) {
-    rendered = true
-    render(doc.content.text)
-    return
+  restorePosition(docEl, anchor)
+  let userMoved = false
+  const markMovement = () => { userMoved = true }
+  const markKeyMovement = event => { if (/^(?:ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(event.key)) markMovement() }
+  window.addEventListener('wheel', markMovement, { passive: true })
+  window.addEventListener('touchmove', markMovement, { passive: true })
+  window.addEventListener('pointerdown', markMovement, { passive: true })
+  window.addEventListener('keydown', markKeyMovement)
+  const hydrationTheme = theme()
+  await Promise.allSettled([highlightBlocks(docEl), renderMath(docEl), renderDiagrams(docEl, hydrationTheme)])
+  window.removeEventListener('wheel', markMovement)
+  window.removeEventListener('touchmove', markMovement)
+  window.removeEventListener('pointerdown', markMovement)
+  window.removeEventListener('keydown', markKeyMovement)
+  if (current === generation) {
+    if (theme() !== hydrationTheme) { await rethemeMermaid(docEl, theme()); await rethemeCharts(docEl, theme()) }
+    if (!userMoved) restorePosition(docEl, anchor)
+    find.refresh()
   }
-  pending = doc.content.text
+}
+function schedule(documentState) {
+  if (documentState?.content?.kind !== 'text') return
+  const source = documentState.content.text
   clearTimeout(timer)
-  timer = setTimeout(() => {
-    const text = pending
-    pending = null
-    render(text)
-  }, RENDER_DELAY_MS)
+  if (!initialized) { initialized = true; render(source) }
+  else timer = setTimeout(() => render(source), 120)
 }
 
-// The frame cannot navigate away: in-page anchors scroll, web links open outside Orca.
-docEl.addEventListener('click', (event) => {
+docEl.addEventListener('click', event => {
   const link = event.target.closest?.('a[href]')
   if (!link) return
-  const href = link.getAttribute('href')
+  const href = link.getAttribute('href') || ''
   event.preventDefault()
   if (href.startsWith('#')) {
-    const target = document.getElementById(decodeURIComponent(href.slice(1)))
+    let target
+    try { target = document.getElementById(decodeURIComponent(href.slice(1))) } catch { return }
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    return
-  }
-  if (/^(https?:|mailto:)/i.test(href) && orca.shell?.openExternal) {
-    orca.shell.openExternal(href)
+  } else if (/^(https?:|mailto:)/i.test(href)) {
+    orca.shell?.openExternal?.(href).catch(() => {})
   }
 })
-
-syncTheme()
-orca.on('theme', syncTheme)
-// onDidChange delivers the current document at once, then each change.
+function labelRelativeLinks() {
+  for (const link of docEl.querySelectorAll('a[href]')) {
+    const href = link.getAttribute('href') || ''
+    if (!href.startsWith('#') && !/^(https?:|mailto:)/i.test(href)) {
+      link.title = 'This file cannot be opened from the preview'
+      link.classList.add('preview-unavailable-link')
+    }
+  }
+}
+theme()
+orca.on('theme', async () => { const value = theme(); await rethemeMermaid(docEl, value); await rethemeCharts(docEl, value) })
 orca.document.onDidChange(schedule)
