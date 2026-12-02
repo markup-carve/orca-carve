@@ -102,6 +102,3 @@ html, body {
 .carve pre code .hljs-addition, .carve pre code .hljs-deletion { display: inline-block; min-width: 100%; }
 .carve pre code .hljs-addition { background: var(--carve-success-wash); color: var(--carve-success); }
 .carve pre code .hljs-deletion { background: var(--carve-danger-wash); color: var(--carve-danger); }
-/* Until carve-css ships these: the group caption takes its own row, and tab panels include their padding in 100%. */
-.carve .carve-figure-group > figcaption { flex: 1 0 100%; }
-.carve .tabs > :is(.tab, .tab-panel) { box-sizing: border-box; }

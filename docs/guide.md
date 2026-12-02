@@ -1,0 +1,29 @@
+# Carve Preview guide
+
+## Install and open
+
+Find **Carve Preview** in Orca's plugin directory, or install the repository from Git:
+
+```sh
+orca plugin install markup-carve/orca-carve
+```
+
+Open a `.crv` file. **Source** shows TextMate syntax highlighting. Select **Preview** to see the rendered document. Preview follows changes in the Source buffer. Use **New Carve document** from the tab menu or command palette to start from the bundled template.
+The preview follows Orca's dark or light theme.
+
+## Preview tools
+
+Code fences show a language label and a **Copy** button. JavaScript, PHP, Carve, CSV, TSV, and other languages supported by the bundled highlighter receive syntax coloring. Inline and display math use KaTeX. Mermaid and chart fences render diagrams and Chart.js charts. The diagram libraries load when a document uses them.
+
+The renderer also supports tables, code groups, callouts, tabs, details, admonitions, task lists, footnotes, glossary entries, and table of contents directives. Open the outline with the menu button at the top right. Heading link buttons copy an in-page link. Internal links scroll to their target. **Copy HTML** copies a standalone document; **Export HTML** saves one through Orca's desktop save dialog.
+
+## Keyboard shortcuts
+
+- **Ctrl+F** or **Cmd+F** opens Preview find.
+- **Enter** moves to the next result; **Shift+Enter** moves to the previous result.
+- **Escape** closes find.
+- **Tab** reaches the toolbar, outline, heading links, and code copy buttons.
+
+## Sandbox limits
+
+Orca gives the preview the current document text, but no file path or file access. Carve includes cannot resolve. Relative images and links cannot open from the preview; relative images appear as placeholders and relative links are marked unavailable. The frame has no network access, so remote images appear as placeholders too. External web and mail links open through Orca after a click in the desktop app. HTML export uses Orca's desktop save dialog. The plugin requests no capabilities.

@@ -1,31 +1,35 @@
 # Carve Preview for Orca
 
+Live [Carve](https://markup-carve.github.io/carve/) rendering and source highlighting for `.crv` files in Orca.
+
 ![Carve Preview in Orca's dark theme](images/screenshot-dark.png)
 
-This plugin adds a Preview view to `.crv` files in Orca. It renders the current Source buffer with carve-js and updates as you type.
+## Install
 
-The preview has syntax highlighting for common languages, Carve, CSV and TSV. Code blocks have a language label and copy button. KaTeX renders math, Mermaid renders diagrams, and Chart.js renders chart fences. The preview also has a heading outline, heading links, in-page navigation, find, and HTML copy and export. Code groups, callouts, tabs, details, admonitions, tables, task lists, footnotes, glossary entries, and table of contents directives use the standard Carve renderers.
-
-The sandbox gives the editor document text but no file path or file access. Includes cannot resolve, and relative images appear as placeholders. Remote images also appear as placeholders because the frame has no network access. External links open through Orca on desktop after a click. HTML export uses Orca's save dialog, so it is available in the desktop app. The editor uses no plugin capabilities.
-
-The tab bar + menu and the command palette get "New Carve document", which starts from `templates/new.crv`.
-
-## Build
-
-`vendor/` contains the browser bundle, styles, fonts, and diagram libraries. Install the pinned build dependencies, then point the build at local carve-js and carve-css checkouts:
+Install Carve Preview from the Orca plugin directory, or install it from Git:
 
 ```sh
-cd build && npm ci && cd ..
-CARVE_JS=/path/to/carve-js CARVE_CSS=/path/to/carve-css node build/build.mjs
-npm test
-orca plugin validate .
-orca plugin check .
+orca plugin install markup-carve/orca-carve
 ```
 
-The build copies browser assets into `vendor/`. Mermaid and Chart.js load only when a document contains their fences; KaTeX loads when math appears. See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) for licenses.
+Open a `.crv` file and select **Preview** beside **Source**. The **New Carve document** command creates a file from the included template.
 
-## Try it
+## Features
 
-```sh
-orca plugin dev watch .
-```
+- TextMate highlighting in Source and a live rendered Preview.
+- Highlighted code blocks with language labels and copy buttons; KaTeX math, Mermaid diagrams, and Chart.js charts.
+- Tables, code groups, callouts, tabs, details, admonitions, task lists, footnotes, glossaries, and table of contents directives.
+- Heading outline and links, in-page navigation, find, and HTML copy and export.
+
+The preview runs in Orca's sandbox with no file or network access. Includes cannot resolve, and images that need a file path or network connection appear as placeholders. See the [user guide](docs/guide.md) for details.
+
+## Documentation
+
+- [User guide](docs/guide.md)
+- [Development and release](docs/development.md)
+- [Changelog](CHANGELOG.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.txt)
+
+## License
+
+[MIT](LICENSE)

@@ -2,6 +2,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/preview.test.js",
+    "test:browser": "node --test test/*.browser.test.js",
+    "build": "node build/build.mjs",
+    "validate:manifest": "node scripts/validate-manifest.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "playwright": "1.65.2"
   }
 }

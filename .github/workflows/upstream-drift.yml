@@ -1,0 +1,42 @@
+name: Upstream drift
+on:
+  schedule:
+    - cron: '20 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm ci --prefix build
+      - name: Fetch upstream main branches
+        run: |
+          git clone --quiet --depth 1 https://github.com/markup-carve/carve-js.git /tmp/carve-js
+          git clone --quiet --depth 1 https://github.com/markup-carve/carve-css.git /tmp/carve-css
+          git clone --quiet --depth 1 https://github.com/markup-carve/carve-grammars.git /tmp/carve-grammars
+          npm ci --prefix /tmp/carve-js --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Compare generated files
+        env:
+          CARVE_JS: /tmp/carve-js
+          CARVE_CSS: /tmp/carve-css
+          CARVE_GRAMMARS: /tmp/carve-grammars
+        run: |
+          node build/build.mjs > "$RUNNER_TEMP/build.log" 2>&1 || { cat "$RUNNER_TEMP/build.log"; exit 1; }
+          if [ -n "$(git status --porcelain -- vendor/ syntaxes/)" ]; then
+            {
+              echo '## Upstream vendor drift'
+              echo 'Rebuild from the three upstream main branches and review these paths:'
+              echo '```'
+              git status --short -- vendor/ syntaxes/
+              echo '```'
+              git diff --stat -- vendor/ syntaxes/
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo 'Vendor and syntax files match upstream main.' >> "$GITHUB_STEP_SUMMARY"

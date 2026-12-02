@@ -1,0 +1,98 @@
+= Preview showcase
+
+A live Carve preview with :term[HTML], inline math $`E=mc^2`, and a [public link](https://example.com).
+
+::: toc
+:::
+
+== Code and callouts
+
+```js
+const answer = 42 <1>
+console.log(answer)
+```
+<1> The value we print.
+
+```php
+<?php echo "Hello, Orca";
+```
+
+```carve
+= A Carve heading
+A paragraph with *bold* text.
+```
+
+```csv
+name,value
+Carve,42
+Orca,7
+```
+
+::: code-group
+```js [JavaScript]
+console.log('hello')
+```
+
+```php [PHP]
+echo 'hello';
+```
+:::
+
+== Math and diagrams
+
+```math
+E = mc^2
+```
+
+```mermaid
+graph LR
+  Source --> Preview
+  Preview --> Export
+```
+
+```chart
+{"type":"bar","data":{"labels":["Carve","Orca"],"datasets":[{"label":"Examples","data":[4,3]}]}}
+```
+
+== Rich blocks
+
+|= Feature |= State |
+| Preview | Ready |
+| Export | Ready |
+
+- [x] Syntax highlighting
+- [ ] Review the outline
+
+> A blockquote keeps its own visual rhythm.
+
+::: warning "Keep source nearby"
+The Preview view follows the Source buffer.
+:::
+
+:::: tabs
+::: tab "First"
+First tab content.
+:::
+::: tab "Second"
+Second tab content.
+:::
+::::
+
+::: details "More information"
+Details open on demand.
+:::
+
+A footnote explains the renderer.[^renderer]
+
+[^renderer]: The browser frame receives document text from Orca.
+
+::: glossary
+:: HTML
+: HyperText Markup Language.
+:::
+
+== Images and links
+
+![A relative diagram](figures/preview.png)
+
+[Another Carve file](other.crv) has no path in this frame.
