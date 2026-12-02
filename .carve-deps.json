@@ -1,0 +1,19 @@
+{
+  "needs": [
+    {
+      "repo": "markup-carve/carve-js",
+      "kind": "vendored",
+      "reason": "vendor/carve-preview.js is an esbuild bundle of carve-js; vendor/SOURCES.json records the commit"
+    },
+    {
+      "repo": "markup-carve/carve-css",
+      "kind": "vendored",
+      "reason": "vendor/carve.css is built from carve-css src; vendor/SOURCES.json records the commit"
+    },
+    {
+      "repo": "markup-carve/carve-grammars",
+      "kind": "vendored",
+      "reason": "syntaxes/carve.tmLanguage.json and vendor/hljs come from carve-grammars; vendor/SOURCES.json records the commit"
+    }
+  ]
+}
