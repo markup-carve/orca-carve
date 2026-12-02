@@ -1,4 +1,4 @@
-# Carve Preview for Orca
+# orca-carve: Carve Preview for Orca
 
 Adds a **Preview** view to `.crv` files in Orca. It renders the document with carve-js and styles it with carve-css. The preview updates as you type in the Source view.
 

@@ -7,7 +7,7 @@
   "version": "0.1.0",
   "description": "Adds a Preview view to Carve (.crv) files: the rendered document, updated as you type, with the standard Carve extensions.",
   "license": "MIT",
-  "repository": "https://github.com/markup-carve/orca-carve-preview",
+  "repository": "https://github.com/markup-carve/orca-carve",
   "engines": {
     "orca": ">=1.4.248"
   },
