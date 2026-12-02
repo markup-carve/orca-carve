@@ -76,6 +76,7 @@ export async function renderDiagrams(root, theme, { mermaidEnabled = true, chart
         div.dataset.source = source
         try {
           const config = JSON.parse(source)
+          if (!config?.data?.datasets?.length) throw new Error('The chart has no data.datasets to draw')
           const canvas = document.createElement('canvas')
           div.replaceChildren(canvas)
           new Chart(canvas, config)
