@@ -37,6 +37,14 @@
         "priority": "option",
         "contentKind": "text"
       }
+    ],
+    "newFiles": [
+      {
+        "id": "carve",
+        "title": "New Carve document",
+        "extension": ".crv",
+        "template": "templates/new.crv"
+      }
     ]
   },
   "capabilities": []

@@ -8,6 +8,8 @@ The preview has syntax highlighting for common languages, Carve, CSV and TSV. Co
 
 The sandbox gives the editor document text but no file path or file access. Includes cannot resolve, and relative images appear as placeholders. Remote images also appear as placeholders because the frame has no network access. External links open through Orca on desktop after a click. HTML export uses Orca's save dialog, so it is available in the desktop app. The editor uses no plugin capabilities.
 
+The tab bar + menu and the command palette get "New Carve document", which starts from `templates/new.crv`.
+
 ## Build
 
 `vendor/` contains the browser bundle, styles, fonts, and diagram libraries. Install the pinned build dependencies, then point the build at local carve-js and carve-css checkouts:
