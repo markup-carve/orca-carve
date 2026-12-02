@@ -56,3 +56,12 @@ test('registered extensions render without diagnostics', () => {
   }
   assert.ok(render('Costs $5 and $10 total.').html.includes('$5 and $10'))
 })
+
+test('showcase and adapted constructs fixtures render without diagnostics', () => {
+  const context = { TextEncoder, TextDecoder, URL, structuredClone }
+  vm.runInNewContext(readFileSync(new URL('../vendor/carve-preview.js', import.meta.url), 'utf8'), context)
+  for (const name of ['showcase', 'constructs']) {
+    const source = readFileSync(new URL(`./fixtures/${name}.crv`, import.meta.url), 'utf8')
+    assert.deepEqual([...context.carveOrca.renderPreview(source).diagnostics], [], name)
+  }
+})

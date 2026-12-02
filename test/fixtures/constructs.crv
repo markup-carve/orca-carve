@@ -1,0 +1,141 @@
+= A heading
+
+Prose with /emphasis/, *strong*, `code`, a [link](https://example.com), an
+mention, a #tag, a footnote[^note], {+inserted+}, {-deleted-}, and
+more {_underlined_} text with {~struck~}, {=highlighted=}, {^super^}, {,sub,}, and {#a comment#}.
+
+[^note]: The note's text.
+
+== Admonitions
+
+::: note "With a title"
+Body.
+:::
+
+::: warning
+Without a title.
+:::
+
+::: danger "Danger"
+Body.
+:::
+
+::: tip "Tip"
+Body.
+:::
+
+::: info "Information"
+Body.
+:::
+
+::: success "Success"
+Body.
+:::
+
+::: example "Example"
+Body.
+:::
+
+::: quote "Quoted"
+Body.
+:::
+
+== Quotes and figures
+
+> A quoted line.
+^ The attribution
+
+::: figure
+![First panel](image.png)
+^ First panel
+
+![Second panel](image-two.png)
+^ Second panel
+:::
+^ The group caption
+
+![An uncaptioned block image](wide-image.png)
+
+== Tables
+
+|= Column |= Another |
+| cell | cell |
+^ A table caption
+
+|= Item |={>} Price |={~} Note |
+| tea |{>} 3.50 | hot |
+
+== Lists
+
+- [ ] an open task
+- [x] a done task
+- [-] a dropped task
+- [_] another open task
+- [/] an in-progress task
+- [!] a blocked task
+- [>] a deferred task
+- [?] a maybe task
+
+A leaf extension line with no renderer:
+
+:::sidebar
+A div whose name touches its colons.
+:::
+
+Revision metadata: {+added+}{author=ann datetime=2026-11-01} and {#a comment#}{author=bo}.
+
+A mixed bullet list:
+
+- a plain item
+- [ ] a task beside it
+- [x] a done task beside it
+- another plain item
+
+A mixed ordered list:
+
+3. a plain step
+4. [ ] a task step
+5. [x] a done step
+6. a last plain step
+
+A loose mixed list:
+
+- [ ] a loose task
+
+  with a second paragraph
+
+- a loose plain item
+
+Nested both ways:
+
+- [ ] a task with a plain list
+  - a nested plain item
+  - another nested plain item
+- a plain item with a task list
+  - [ ] a nested task
+  - a nested plain item
+
+== Code
+
+```js
+const a = 1; // <1>
+```
+
+This code block keeps its language on the code element.
+
+== Tabs
+
+:::: tabs
+::: tab "First"
+first panel
+:::
+
+::: tab "Second"
+second panel
+:::
+::::
+
+== Math
+
+$$`E = mc^2`
+

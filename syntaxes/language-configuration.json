@@ -1,0 +1,142 @@
+{
+  "comments": {
+    "lineComment": "%%",
+    "blockComment": [
+      "{%",
+      "%}"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    {
+      "open": "{",
+      "close": "}"
+    },
+    {
+      "open": "[",
+      "close": "]"
+    },
+    {
+      "open": "(",
+      "close": ")"
+    },
+    {
+      "open": "\"",
+      "close": "\"",
+      "notIn": [
+        "string",
+        "comment"
+      ]
+    },
+    {
+      "open": "'",
+      "close": "'",
+      "notIn": [
+        "string",
+        "comment"
+      ]
+    },
+    {
+      "open": "`",
+      "close": "`",
+      "notIn": [
+        "string",
+        "comment"
+      ]
+    },
+    {
+      "open": "*",
+      "close": "*",
+      "notIn": [
+        "string",
+        "comment"
+      ]
+    },
+    {
+      "open": "/",
+      "close": "/",
+      "notIn": [
+        "string",
+        "comment"
+      ]
+    },
+    {
+      "open": "_",
+      "close": "_",
+      "notIn": [
+        "string",
+        "comment"
+      ]
+    },
+    {
+      "open": "~",
+      "close": "~",
+      "notIn": [
+        "string",
+        "comment"
+      ]
+    }
+  ],
+  "surroundingPairs": [
+    {
+      "open": "{",
+      "close": "}"
+    },
+    {
+      "open": "[",
+      "close": "]"
+    },
+    {
+      "open": "(",
+      "close": ")"
+    },
+    {
+      "open": "\"",
+      "close": "\""
+    },
+    {
+      "open": "'",
+      "close": "'"
+    },
+    {
+      "open": "`",
+      "close": "`"
+    },
+    {
+      "open": "*",
+      "close": "*"
+    },
+    {
+      "open": "/",
+      "close": "/"
+    },
+    {
+      "open": "_",
+      "close": "_"
+    },
+    {
+      "open": "~",
+      "close": "~"
+    }
+  ],
+  "folding": {
+    "markers": {
+      "start": "^\\s*:::+(?:[ \\t]+\\S|[A-Za-z0-9_-]+(?: +\"[^\"]*\")?(?: +\\[[^\\]]*\\])?[ \\t]*$)",
+      "end": "^\\s*:::+\\s*$"
+    }
+  },
+  "wordPattern": "(-?\\d*\\.\\d\\w*)|([^\\`\\~\\!\\@\\#\\$\\%\\^\\&\\*\\(\\)\\=\\+\\[\\{\\]\\}\\\\\\|\\;\\:\\'\\\"\\,\\.\\<\\>\\/\\?\\s]+)"
+}

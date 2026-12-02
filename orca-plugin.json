@@ -43,9 +43,27 @@
         "id": "carve",
         "title": "New Carve document",
         "extension": ".crv",
-        "template": "templates/new.crv"
+        "template": "templates/new.crv",
+        "icon": "images/icon.png"
+      }
+    ],
+    "syntaxes": [
+      {
+        "id": "carve",
+        "title": "Carve",
+        "scopeName": "source.carve",
+        "extensions": [
+          ".crv"
+        ],
+        "path": "syntaxes/carve.tmLanguage.json",
+        "configuration": "syntaxes/language-configuration.json"
       }
     ]
   },
-  "capabilities": []
+  "capabilities": [],
+  "icon": "images/icon.png",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "Carve Preview in Orca, showing highlighted code, a table of contents, and rich blocks"
+  }
 }
