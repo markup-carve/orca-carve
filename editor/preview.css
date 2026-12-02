@@ -1,0 +1,59 @@
+html, body {
+  margin: 0;
+  background: var(--orca-background, var(--carve-surface));
+  color: var(--orca-foreground, var(--carve-ink));
+  font-family: var(--orca-font-sans, system-ui, sans-serif);
+}
+
+/* Let the page follow Orca's theme instead of carve-css's own white surface. */
+:root {
+  --carve-surface: var(--orca-background, #ffffff);
+  --carve-ink: var(--orca-foreground, #16191d);
+}
+
+.carve-doc {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1.5rem 2rem 4rem;
+  line-height: 1.6;
+}
+
+.carve-doc pre, .carve-doc code {
+  font-family: var(--orca-font-mono, ui-monospace, monospace);
+}
+
+.preview-error {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--orca-radius, 6px);
+  background: color-mix(in srgb, var(--orca-destructive, #c0392b) 15%, transparent);
+  border: 1px solid var(--orca-destructive, #c0392b);
+  white-space: pre-wrap;
+  font-family: var(--orca-font-mono, ui-monospace, monospace);
+  font-size: 0.85rem;
+}
+
+#problems {
+  position: sticky;
+  bottom: 0;
+  max-height: 40vh;
+  overflow: auto;
+  border-top: 1px solid var(--orca-border, #ccc);
+  background: var(--orca-card, var(--orca-background, #fff));
+  font-size: 0.8rem;
+  padding: 0.25rem 1rem;
+}
+
+#problems summary {
+  cursor: pointer;
+  color: var(--orca-muted-foreground, #666);
+}
+
+#problems ul {
+  margin: 0.25rem 0;
+  padding-left: 1.2rem;
+}
+
+#problems code {
+  font-family: var(--orca-font-mono, ui-monospace, monospace);
+}

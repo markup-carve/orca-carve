@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "sandboxed-ui",
+  "id": "carve-preview",
+  "name": "Carve Preview",
+  "version": "0.1.0",
+  "description": "Adds a Preview view to Carve (.crv) files: the rendered document, updated as you type, with the standard Carve extensions.",
+  "license": "MIT",
+  "repository": "https://github.com/markup-carve/orca-carve-preview",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "preview",
+        "title": "Preview",
+        "extensions": [".crv"],
+        "entry": "editor/preview.html",
+        "priority": "option",
+        "contentKind": "text"
+      }
+    ]
+  },
+  "capabilities": []
+}
