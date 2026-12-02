@@ -1,7 +1,7 @@
 // Builds vendor/carve-preview.js and vendor/carve.css from a carve-js and a carve-css checkout.
 // Usage: CARVE_JS=/path/to/carve-js CARVE_CSS=/path/to/carve-css node build/build.mjs
 import { build } from 'esbuild'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -39,3 +39,58 @@ const css = ['tokens', 'core', 'extensions']
   .join('\n')
 writeFileSync(join(root, 'vendor', 'carve.css'), css)
 console.log(`vendor/carve.css from ${carveCss}`)
+
+const nm = join(here, 'node_modules')
+const vendor = join(root, 'vendor')
+const assets = [
+  ['@highlightjs/cdn-assets/highlight.min.js', 'hljs/highlight.min.js'],
+  ['@highlightjs/cdn-assets/styles/github.min.css', 'hljs/github.min.css'],
+  ['@highlightjs/cdn-assets/styles/github-dark.min.css', 'hljs/github-dark.min.css'],
+  ['@markup-carve/carve-grammars/highlightjs/carve.js', 'hljs/carve.js'],
+  ['@markup-carve/carve-grammars/highlightjs/delimited.js', 'hljs/delimited.js'],
+  ['@markup-carve/carve-grammars/themes/carve-code.css', 'hljs/carve-code.css'],
+  ['@markup-carve/carve-grammars/shiki/table-tokens.css', 'hljs/table-tokens.css'],
+  ['katex/dist/katex.min.js', 'katex/katex.min.js'],
+  ['katex/dist/katex.min.css', 'katex/katex.min.css'],
+  ['mermaid/dist/mermaid.min.js', 'mermaid/mermaid.min.js'],
+  ['chart.js/dist/chart.umd.js', 'chart/chart.umd.js'],
+]
+for (const [source, target] of assets) {
+  const dest = join(vendor, target)
+  mkdirSync(dirname(dest), { recursive: true })
+  cpSync(join(nm, source), dest)
+}
+cpSync(join(nm, 'katex/dist/fonts'), join(vendor, 'katex/fonts'), {
+  recursive: true,
+  filter: (source) => !/\.(?:ttf|woff)$/.test(source),
+})
+console.log(`Copied ${assets.length} browser assets and KaTeX fonts`)
+
+const notices = ['Third-party license texts for runtime assets and build dependencies\n']
+for (const [name, dir] of [['carve-js', carveJs], ['carve-css', carveCss]]) {
+  notices.push(`\n${name}\n${readFileSync(join(dir, 'LICENSE'), 'utf8')}`)
+}
+function packageDirs(nodeModules) {
+  if (!existsSync(nodeModules)) return []
+  const dirs = []
+  for (const entry of readdirSync(nodeModules, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+    const path = join(nodeModules, entry.name)
+    if (entry.name.startsWith('@')) {
+      for (const scoped of readdirSync(path, { withFileTypes: true })) if (scoped.isDirectory()) dirs.push(join(path, scoped.name))
+    } else dirs.push(path)
+  }
+  return dirs
+}
+const queue = packageDirs(nm)
+while (queue.length) {
+  const dir = queue.shift()
+  queue.push(...packageDirs(join(dir, 'node_modules')))
+  const manifestPath = join(dir, 'package.json')
+  if (!existsSync(manifestPath)) continue
+  const pkg = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const license = readdirSync(dir).find(name => /^(?:licen[cs]e|copying|notice)(?:\..*)?$/i.test(name))
+  notices.push(`\n${pkg.name} ${pkg.version} (${pkg.license ?? 'see package'})\n${license ? readFileSync(join(dir, license), 'utf8') : 'No separate license file in the installed package.\n'}`)
+}
+writeFileSync(join(root, 'THIRD_PARTY_NOTICES.txt'), notices.join('\n'))
+console.log('Updated THIRD_PARTY_NOTICES.txt')

@@ -4,17 +4,23 @@
   <meta charset="utf-8">
   <title>Carve Preview</title>
   <link rel="stylesheet" href="../vendor/carve.css">
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../vendor/hljs/github.min.css" id="hljs-light">
+  <link rel="stylesheet" href="../vendor/hljs/github-dark.min.css" id="hljs-dark">
+  <link rel="stylesheet" href="../vendor/hljs/carve-code.css">
+  <link rel="stylesheet" href="../vendor/hljs/table-tokens.css">
   <link rel="stylesheet" href="preview.css">
 </head>
 <body>
+  <div id="toolbar" role="toolbar" aria-label="Preview actions">
+    <details id="outline"><summary title="Outline" aria-label="Outline">☰</summary><div id="outline-list"></div></details>
+    <button id="copy-html" type="button" data-label="Copy HTML">Copy HTML</button>
+    <button id="export-html" type="button" data-label="Export HTML">Export HTML</button>
+  </div>
+  <div id="find-bar" role="search" hidden><label for="find-input">Find</label><input id="find-input" type="search" autocomplete="off"><output>0 results</output><button type="button" data-action="prev" aria-label="Previous match">↑</button><button type="button" data-action="next" aria-label="Next match">↓</button><button type="button" data-action="close" aria-label="Close find">×</button></div>
   <main id="doc" class="carve carve-doc"></main>
-  <aside id="problems" hidden>
-    <details>
-      <summary id="problems-summary"></summary>
-      <ul id="problems-list"></ul>
-    </details>
-  </aside>
+  <aside id="problems" hidden><details><summary id="problems-summary"></summary><ul id="problems-list"></ul></details></aside>
   <script src="../vendor/carve-preview.js"></script>
-  <script src="preview.js"></script>
+  <script type="module" src="preview.js"></script>
 </body>
 </html>

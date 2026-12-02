@@ -57,3 +57,42 @@ html, body {
 #problems code {
   font-family: var(--orca-font-mono, ui-monospace, monospace);
 }
+
+:root, :root[data-theme] {
+  --carve-muted: var(--orca-muted-foreground, #666);
+  --carve-border: var(--orca-border, #ccc);
+  --carve-link: var(--orca-primary, #3566b8);
+}
+.carve-doc { max-width: 56rem; padding-top: 3rem; }
+.carve-doc table { display: block; max-width: 100%; overflow-x: auto; }
+.carve-doc input[type="checkbox"] { accent-color: var(--orca-primary, #3566b8); }
+.carve-doc :is(h1,h2,h3,h4,h5,h6) { position: relative; scroll-margin-top: 3rem; }
+.preview-heading-link { margin-left: .4em; border: 0; background: none; color: var(--orca-muted-foreground,#666); font: inherit; opacity: 0; cursor: pointer; }
+:is(h1,h2,h3,h4,h5,h6):hover .preview-heading-link, .preview-heading-link:focus-visible { opacity: 1; }
+.preview-code { position: relative; margin: 1rem 0; border: 1px solid var(--orca-border,#ccc); border-radius: var(--orca-radius,6px); overflow: hidden; }
+.preview-code pre { margin: 0; border: 0; border-radius: 0; overflow-x: auto; }
+.preview-code-bar { position: absolute; z-index: 1; top: .25rem; right: .4rem; display: flex; gap: .5rem; align-items: center; background: transparent; color: var(--orca-muted-foreground,#666); font-size: .75rem; }
+.preview-copy-code { opacity: 0; }
+.preview-code:hover .preview-copy-code, .preview-copy-code:focus-visible { opacity: 1; }
+.preview-code-bar button { border: 1px solid var(--orca-border,#ccc); border-radius: 4px; background: var(--orca-card,#fff); color: var(--orca-foreground,#111); cursor: pointer; font: inherit; padding: .15rem .45rem; }
+.preview-code-bar button:focus-visible { outline: 2px solid var(--orca-primary,#3566b8); }
+.preview-empty { color: var(--orca-muted-foreground,#666); font-style: italic; }
+.preview-image-placeholder { display: flex; flex-direction: column; gap: .25rem; border: 1px dashed var(--orca-border,#aaa); border-radius: var(--orca-radius,6px); padding: 1rem; color: var(--orca-muted-foreground,#666); background: var(--orca-muted,transparent); }
+.preview-image-placeholder code { overflow-wrap: anywhere; }
+.preview-mermaid, .chart { margin: 1.5rem 0; overflow-x: auto; text-align: center; }
+.preview-diagram-error { display: block; color: var(--orca-destructive,#a00); padding: .5rem; }
+.preview-unavailable-link { cursor: help; text-decoration-style: dotted; }
+#toolbar { position: fixed; z-index: 10; top: .5rem; right: .75rem; display: flex; align-items: start; gap: .25rem; border: 1px solid var(--orca-border,#ccc); border-radius: var(--orca-radius,6px); padding: .25rem; background: var(--orca-card,var(--orca-background,#fff)); box-shadow: 0 2px 8px #0002; opacity: .18; transition: opacity .15s; }
+#toolbar:hover, #toolbar:focus-within { opacity: 1; }
+#toolbar button, #toolbar summary, #find-bar button { font: inherit; border: 0; border-radius: 4px; padding: .25rem .4rem; color: var(--orca-foreground,#111); background: transparent; cursor: pointer; }
+#toolbar button:hover, #toolbar summary:hover, #find-bar button:hover { background: var(--orca-accent,#eee); }
+#toolbar summary { list-style: none; }
+#toolbar summary::-webkit-details-marker { display:none; }
+#outline-list { position: absolute; right: 0; top: 2.2rem; width: min(20rem,80vw); max-height: 60vh; overflow: auto; border: 1px solid var(--orca-border,#ccc); border-radius: var(--orca-radius,6px); background: var(--orca-card,var(--orca-background,#fff)); box-shadow: 0 3px 12px #0003; padding: .35rem; }
+#outline-list button { display: block; width: 100%; text-align: left; }
+#find-bar { position: fixed; z-index: 11; top: 2.8rem; right: .75rem; display: flex; gap: .3rem; align-items: center; border: 1px solid var(--orca-border,#ccc); border-radius: var(--orca-radius,6px); background: var(--orca-card,var(--orca-background,#fff)); padding: .35rem; box-shadow: 0 3px 12px #0003; font-size: .8rem; }
+#find-bar[hidden] { display: none; }
+#find-bar input { width: 12rem; max-width: 35vw; background: var(--orca-background,#fff); color: var(--orca-foreground,#111); border: 1px solid var(--orca-border,#ccc); border-radius: 4px; padding: .25rem; }
+.preview-find-match { background: #e8c03d; color: #111; }
+.preview-find-match.active { outline: 2px solid #a34a00; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; } }

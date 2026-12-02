@@ -1,0 +1,22 @@
+/* Generated from themes/palette.json. */
+:root, .light, .vscode-light, [data-theme="light"] {
+  --carve-table-boundary: #959da5;
+  --carve-table-header: #005cc5;
+  --carve-table-operator: #e36209;
+  --carve-table-span: #6f42c1;
+  --carve-table-continuation: #22863a;
+}
+
+.dark, .vscode-dark, [data-theme="dark"] {
+  --carve-table-boundary: #6a737d;
+  --carve-table-header: #79b8ff;
+  --carve-table-operator: #ffab70;
+  --carve-table-span: #b392f0;
+  --carve-table-continuation: #85e89d;
+}
+
+.token.table-boundary, .hljs-table-boundary { color: var(--carve-table-boundary); }
+.token.table-header, .hljs-table-header { color: var(--carve-table-header); font-weight: 650; }
+.token.table-operator, .token.table-alignment, .hljs-table-operator, .hljs-table-alignment { color: var(--carve-table-operator); font-weight: 650; }
+.token.table-span, .hljs-table-span { color: var(--carve-table-span); font-weight: 650; }
+.token.table-continuation-marker, .hljs-table-continuation { color: var(--carve-table-continuation); font-weight: 650; }

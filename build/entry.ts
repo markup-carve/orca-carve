@@ -2,7 +2,6 @@
 import { renderWithDocumentTransforms, VERSION, SPEC_VERSION } from '../../carve-js/public/index.ts'
 import { registration } from '../../carve-js/cli/standard-extensions.ts'
 
-// Diagram fences (mermaid, d2, ...) need client libraries the closed frame cannot load, so they stay code blocks.
 export const PREVIEW_EXTENSIONS = [
   'carve.details',
   'carve.spoiler',
@@ -18,6 +17,8 @@ export const PREVIEW_EXTENSIONS = [
   'carve.wiki',
   'carve.tocPlacement',
   'carve.mathBlock',
+  'carve.fencedRender.mermaid',
+  'carve.fencedRender.chart',
   'carve.imgFence.image',
   'carve.imgFence.img',
   'carve.headingReference',
