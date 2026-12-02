@@ -5,8 +5,8 @@ html, body {
   font-family: var(--orca-font-sans, system-ui, sans-serif);
 }
 
-/* Let the page follow Orca's theme instead of carve-css's own white surface. */
-:root {
+/* carve-css themes on :root[data-theme]; match that specificity so Orca's colors win. */
+:root, :root[data-theme] {
   --carve-surface: var(--orca-background, #ffffff);
   --carve-ink: var(--orca-foreground, #16191d);
 }
