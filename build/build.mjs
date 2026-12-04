@@ -71,37 +71,8 @@ cpSync(join(nm, 'katex/dist/fonts'), join(vendor, 'katex/fonts'), {
 })
 console.log(`Copied ${assets.length + grammarAssets.length} browser assets and KaTeX fonts`)
 mkdirSync(join(root, 'syntaxes'), { recursive: true })
-const grammar = JSON.parse(readFileSync(join(carveGrammars, 'textmate', 'carve.tmLanguage.json'), 'utf8'))
-// Orca caps each syntax artifact at 1 MiB. Keep upstream's core patterns and use
-// marker scopes for generated container contexts that expand the grammar past 9 MiB.
-const markerPatterns = {
-  figure_group: { match: '^\\s*:{3,} +figure\\s*$', name: 'meta.figure-group.carve' },
-  caption_literal_after_container: { match: '^\\s*\\^ +.+$', name: 'meta.caption.carve' },
-  admonition: { match: '^\\s*:{3,}(?: +[A-Za-z][\\w-]*)?(?: +"[^"]*")?\\s*$', name: 'meta.admonition.carve' },
-  blockquote: { match: '^\\s*>+(?= |$)', name: 'punctuation.definition.quote.carve' },
-  footnote_def: { match: '^\\[\\^[^]]+\\]:', name: 'punctuation.definition.footnote.carve' },
-  list_block: { match: '^\\s*(?:[-*]|[0-9]+[.)])(?= +\\S)', name: 'punctuation.definition.list.carve' },
-}
-const omitted = new Set(['empty_quote_after_break', 'quoted_item_lazy_lines', 'quoted_item_context'])
-grammar.patterns = grammar.patterns.filter(pattern => !omitted.has(pattern.include?.slice(1)))
-Object.assign(grammar.repository, markerPatterns)
-const needed = new Set()
-function includes(value) {
-  if (Array.isArray(value)) { for (const item of value) includes(item); return }
-  if (!value || typeof value !== 'object') return
-  if (typeof value.include === 'string' && value.include.startsWith('#')) {
-    const name = value.include.slice(1)
-    if (!needed.has(name) && grammar.repository[name]) {
-      needed.add(name)
-      includes(grammar.repository[name])
-    }
-  }
-  for (const child of Object.values(value)) includes(child)
-}
-includes(grammar.patterns)
-includes(grammar.injections)
-grammar.repository = Object.fromEntries([...needed].sort().map(name => [name, grammar.repository[name]]))
-writeFileSync(join(root, 'syntaxes', 'carve.tmLanguage.json'), JSON.stringify(grammar) + '\n')
+// Orca caps syntax artifacts at 1 MiB. Upstream publishes this host-sized grammar.
+cpSync(join(carveGrammars, 'textmate', 'carve.compact.tmLanguage.json'), join(root, 'syntaxes', 'carve.tmLanguage.json'))
 function revision(dir) {
   try {
     return execFileSync('git', ['-C', dir, 'describe', '--tags', '--exact-match', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()

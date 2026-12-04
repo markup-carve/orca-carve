@@ -10,7 +10,7 @@ npm ci --prefix build
 CARVE_JS=/path/to/carve-js CARVE_CSS=/path/to/carve-css CARVE_GRAMMARS=/path/to/carve-grammars npm run build
 ```
 
-The checkout paths default to sibling directories of this repository. Orca caps each syntax artifact at 1 MiB, so the build keeps upstream's core TextMate patterns and uses marker scopes for generated container contexts. Rebuild and review `vendor/`, `syntaxes/`, `vendor/SOURCES.json`, and `THIRD_PARTY_NOTICES.txt` when updating an upstream source. The weekly upstream drift workflow rebuilds from the three upstream main branches and reports changed vendor or syntax files.
+The checkout paths default to sibling directories of this repository. Orca caps each syntax artifact at 1 MiB, so the build uses carve-grammars' published compact TextMate grammar. Rebuild and review `vendor/`, `syntaxes/`, `vendor/SOURCES.json`, and `THIRD_PARTY_NOTICES.txt` when updating an upstream source. The weekly upstream drift workflow rebuilds from the three upstream main branches and reports changed vendor or syntax files.
 
 ## Test and preview
 
