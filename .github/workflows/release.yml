@@ -1,11 +1,29 @@
-name: Release draft
+name: Release
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release without the v prefix
+        required: true
+        type: string
+      approval:
+        description: Type RELEASE vX.Y.Z to approve the tag
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
 permissions:
-  contents: write
+  contents: read
+
+env:
+  RELEASE_TAG: v${{ inputs.version }}
+
 jobs:
-  draft:
+  verify:
+    name: Verify release candidate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -14,38 +32,78 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-      - name: Check tag and prepare notes
-        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" "$RUNNER_TEMP/release-notes.md"
+      - name: Check manifest version and prepare notes
+        run: node scripts/release-notes.mjs "$RELEASE_TAG" "$RUNNER_TEMP/release-notes.md"
       - run: npm ci
       - run: npm run validate:manifest
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
-      - name: Create or update draft release
+
+  tag:
+    name: Approve and create the tag
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release-approval
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check current main and the draft before tagging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_APPROVAL: ${{ inputs.approval }}
+        run: |
+          set -euo pipefail
+          if [ "$RELEASE_APPROVAL" != "RELEASE $RELEASE_TAG" ]; then
+            echo '::error::type the exact release approval before tagging'
+            exit 1
+          fi
+          existing_tag="$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG" | cut -f1)"
+          if [ -n "$existing_tag" ]; then
+            if [ "$existing_tag" != "$GITHUB_SHA" ]; then
+              echo "::error::$RELEASE_TAG points to a different commit"
+              exit 1
+            fi
+          else
+            current_main="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+            if [ "$current_main" != "$GITHUB_SHA" ]; then
+              echo '::error::main moved after the release checks ran. Re-run the release.'
+              exit 1
+            fi
+          fi
+          gh release view "$RELEASE_TAG" --json isDraft,tagName,targetCommitish,body |
+            jq -e --arg tag "$RELEASE_TAG" '.isDraft and .tagName == $tag and .targetCommitish == "main" and (.body | length > 0)' >/dev/null
+      - name: Push the approved tag
+        run: |
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null; then
+            git tag "$RELEASE_TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$RELEASE_TAG"
+          fi
+
+  draft:
+    name: Update the prepared draft notes
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare notes for the approved commit
+        run: node scripts/release-notes.mjs "$RELEASE_TAG" "$RUNNER_TEMP/release-notes.md"
+      - name: Update and read back the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          existing="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
-            --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | [.id, .draft] | @tsv")"
-          if [ -n "$existing" ]; then
-            read -r id existing_draft <<< "$existing"
-            if [ "$existing_draft" != true ]; then
-              echo "::error::$GITHUB_REF_NAME already has a published release"
-              exit 1
-            fi
-            id="$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" -X PATCH \
-              -f tag_name="$GITHUB_REF_NAME" -f target_commitish="$GITHUB_SHA" \
-              -f body="$(cat "$RUNNER_TEMP/release-notes.md")" -F draft=true --jq .id)"
-          else
-            id="$(gh api "repos/$GITHUB_REPOSITORY/releases" -X POST \
-              -f tag_name="$GITHUB_REF_NAME" -f target_commitish="$GITHUB_SHA" \
-              -f name="$GITHUB_REF_NAME" -f body="$(cat "$RUNNER_TEMP/release-notes.md")" \
-              -F draft=true --jq .id)"
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > "$RUNNER_TEMP/release.json"
-          jq -e --arg tag "$GITHUB_REF_NAME" --arg target "$GITHUB_SHA" \
-            --arg notes "$(cat "$RUNNER_TEMP/release-notes.md")" \
-            '.tag_name == $tag and .draft == true and .target_commitish == $target and .body == $notes' \
-            "$RUNNER_TEMP/release.json" >/dev/null
-          jq -r '.html_url' "$RUNNER_TEMP/release.json"
+          id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq ".[] | select(.tag_name == \"$RELEASE_TAG\" and .draft) | .id")"
+          test -n "$id"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" -X PATCH \
+            -f tag_name="$RELEASE_TAG" -f target_commitish=main \
+            -F body=@"$RUNNER_TEMP/release-notes.md" -F draft=true >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" |
+            jq -e --arg tag "$RELEASE_TAG" \
+              '.tag_name == $tag and .draft == true and .target_commitish == "main"' >/dev/null

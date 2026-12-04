@@ -4,7 +4,7 @@ All notable changes to Carve Preview for Orca are recorded here. This project fo
 
 ## [Unreleased]
 
-## [0.2.0]
+## [0.2.0] - 2026-12-04
 
 First release: a Carve 0.2 preview and source highlighting for `.crv` files in Orca.
 

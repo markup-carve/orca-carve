@@ -102,7 +102,13 @@ includes(grammar.patterns)
 includes(grammar.injections)
 grammar.repository = Object.fromEntries([...needed].sort().map(name => [name, grammar.repository[name]]))
 writeFileSync(join(root, 'syntaxes', 'carve.tmLanguage.json'), JSON.stringify(grammar) + '\n')
-const revision = dir => execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+function revision(dir) {
+  try {
+    return execFileSync('git', ['-C', dir, 'describe', '--tags', '--exact-match', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  }
+}
 writeFileSync(join(vendor, 'SOURCES.json'), JSON.stringify({
   'carve-js': revision(carveJs),
   'carve-css': revision(carveCss),

@@ -1,5 +1,5 @@
 {
-  "carve-js": "f920e3444d2c35a5570659c60be33b50912003d9",
-  "carve-css": "97be10d15c453273c9ec648e1469716742576926",
-  "carve-grammars": "89b0aeef324a6a189c05652b5e285023ca80ace8"
+  "carve-js": "0.2.0",
+  "carve-css": "0.2.0",
+  "carve-grammars": "v0.2.0"
 }
