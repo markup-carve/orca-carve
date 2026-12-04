@@ -26,8 +26,6 @@ jobs:
     name: Verify release candidate
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs:
-      ref: ${{ steps.source.outputs.ref }}
     steps:
       - name: Use the existing tag when a run is repeated
         id: source
@@ -100,20 +98,15 @@ jobs:
             git push origin "refs/tags/$RELEASE_TAG"
           fi
 
-  draft:
-    name: Publish the prepared release
-    needs: [verify, tag]
+  publish:
+    name: Publish the approved release
+    needs: tag
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.verify.outputs.ref }}
-      - name: Prepare notes for the approved commit
-        run: node scripts/release-notes.mjs "$RELEASE_TAG" "$RUNNER_TEMP/release-notes.md"
-      - name: Update, publish and read back the release
+      - name: Publish the draft and read it back
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -122,7 +115,6 @@ jobs:
             --jq ".[] | select(.tag_name == \"$RELEASE_TAG\" and .draft) | .id")"
           test -n "$id"
           gh api "repos/$GITHUB_REPOSITORY/releases/$id" -X PATCH \
-            -f tag_name="$RELEASE_TAG" -f target_commitish=main \
-            -F body=@"$RUNNER_TEMP/release-notes.md" -F draft=false >/dev/null
+            -f tag_name="$RELEASE_TAG" -F draft=false >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/releases/$id" |
             jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and .draft == false' >/dev/null
