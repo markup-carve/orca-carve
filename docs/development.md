@@ -2,7 +2,7 @@
 
 ## Build
 
-Use Node LTS. The browser assets in `vendor/` come from pinned packages in `build/package-lock.json` and local checkouts of carve-js, carve-css, and carve-grammars. The build writes their source commits to `vendor/SOURCES.json`.
+Use Node LTS. The browser assets in `vendor/` come from pinned packages in `build/package-lock.json` and local checkouts of carve-js, carve-css, and carve-grammars. The build writes their source commits to `vendor/SOURCES.json`. `.carve-deps.json` declares the three upstreams as vendored, so the markup-carve release tooling orders this plugin after them in a release wave.
 
 ```sh
 npm ci
