@@ -10,7 +10,7 @@ npm ci --prefix build
 CARVE_JS=/path/to/carve-js CARVE_CSS=/path/to/carve-css CARVE_GRAMMARS=/path/to/carve-grammars npm run build
 ```
 
-The checkout paths default to sibling directories of this repository. Orca caps each syntax artifact at 1 MiB, so the build keeps upstream's core TextMate patterns and uses marker scopes for generated container contexts. Rebuild and review `vendor/`, `syntaxes/`, `vendor/SOURCES.json`, and `THIRD_PARTY_NOTICES.txt` when updating an upstream source. The weekly upstream drift workflow rebuilds from the three upstream main branches and reports changed vendor or syntax files.
+The checkout paths default to sibling directories of this repository. Orca caps each syntax artifact at 1 MiB, so the build uses carve-grammars' published compact TextMate grammar. Rebuild and review `vendor/`, `syntaxes/`, `vendor/SOURCES.json`, and `THIRD_PARTY_NOTICES.txt` when updating an upstream source. The weekly upstream drift workflow rebuilds from the three upstream main branches and reports changed vendor or syntax files.
 
 ## Test and preview
 
@@ -28,4 +28,4 @@ The manifest check fetches the published schema named by `orca-plugin.json` and 
 
 ## Release
 
-The Orca plugin directory discovers this repository through its `orca-plugin` GitHub topic and `vX.Y.Z` tags. Before tagging, move the relevant entries from `[Unreleased]` into a version section in `CHANGELOG.md`, update `version` in `orca-plugin.json`, and run the checks above. A pushed matching tag starts `.github/workflows/release.yml`, which repeats CI and creates an unpublished GitHub draft release with notes from that version's changelog section. Review the draft before publishing it. Do not publish a release or create a release tag without explicit authorization.
+The Orca plugin directory discovers this repository through its `orca-plugin` GitHub topic and `vX.Y.Z` tags. Before release, move the relevant entries from `[Unreleased]` into a dated version section in `CHANGELOG.md`, update `version` in `orca-plugin.json`, and prepare one draft GitHub release with a `vX.Y.Z` tag, main as its target, and notes from that changelog section. Dispatch `.github/workflows/release.yml` on main with version `X.Y.Z` and type `RELEASE vX.Y.Z` in its approval field. It repeats CI, checks the approval before creating the tag, then updates the draft notes. A protected `release-approval` environment adds another review after checks when configured. Review the draft before publishing it. Do not push a release tag manually.
