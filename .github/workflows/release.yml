@@ -27,7 +27,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Use the existing tag when a run is repeated
+        id: source
+        run: |
+          set -euo pipefail
+          existing="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$RELEASE_TAG")"
+          if [ -n "$existing" ]; then
+            echo "ref=refs/tags/$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
@@ -62,9 +74,13 @@ jobs:
           fi
           existing_tag="$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG" | cut -f1)"
           if [ -n "$existing_tag" ]; then
+            # The tag never moves. A run on a later main may only finish its draft.
             if [ "$existing_tag" != "$GITHUB_SHA" ]; then
-              echo "::error::$RELEASE_TAG points to a different commit"
-              exit 1
+              relation="$(gh api "repos/$GITHUB_REPOSITORY/compare/$existing_tag...$GITHUB_SHA" --jq .status)"
+              if [ "$relation" != ahead ]; then
+                echo "::error::$RELEASE_TAG points to a commit that is not on main"
+                exit 1
+              fi
             fi
           else
             current_main="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
@@ -82,18 +98,15 @@ jobs:
             git push origin "refs/tags/$RELEASE_TAG"
           fi
 
-  draft:
-    name: Update the prepared draft notes
+  publish:
+    name: Publish the approved release
     needs: tag
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Prepare notes for the approved commit
-        run: node scripts/release-notes.mjs "$RELEASE_TAG" "$RUNNER_TEMP/release-notes.md"
-      - name: Update and read back the draft
+      - name: Publish the draft and read it back
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -102,8 +115,6 @@ jobs:
             --jq ".[] | select(.tag_name == \"$RELEASE_TAG\" and .draft) | .id")"
           test -n "$id"
           gh api "repos/$GITHUB_REPOSITORY/releases/$id" -X PATCH \
-            -f tag_name="$RELEASE_TAG" -f target_commitish=main \
-            -F body=@"$RUNNER_TEMP/release-notes.md" -F draft=true >/dev/null
+            -f tag_name="$RELEASE_TAG" -F draft=false >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/releases/$id" |
-            jq -e --arg tag "$RELEASE_TAG" \
-              '.tag_name == $tag and .draft == true and .target_commitish == "main"' >/dev/null
+            jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and .draft == false' >/dev/null
