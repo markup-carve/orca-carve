@@ -29,7 +29,3 @@ The preview runs in Orca's sandbox with no file or network access. Includes cann
 - [Development and release](docs/development.md)
 - [Changelog](CHANGELOG.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.txt)
-
-## License
-
-[MIT](LICENSE)
