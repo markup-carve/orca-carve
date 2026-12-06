@@ -1,5 +1,9 @@
 # Carve Preview for Orca
 
+[![CI](https://img.shields.io/github/actions/workflow/status/markup-carve/orca-carve/ci.yml?branch=main&label=CI)](https://github.com/markup-carve/orca-carve/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/markup-carve/orca-carve)](https://github.com/markup-carve/orca-carve/releases/latest)
+[![License](https://img.shields.io/github/license/markup-carve/orca-carve)](LICENSE)
+
 Live [Carve](https://markup-carve.github.io/carve/) rendering and source highlighting for `.crv` files in Orca.
 
 ![Carve Preview in Orca's dark theme](images/screenshot-dark.png)
