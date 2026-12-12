@@ -1,5 +1,5 @@
 // Browser entry: carve-js root API plus the CLI's standard-extension registry, exposed as the `carveOrca` global.
-import { renderWithDocumentTransforms, VERSION, SPEC_VERSION } from '../../carve-js/public/index.ts'
+import { renderWithDiagnostics, VERSION, SPEC_VERSION } from '../../carve-js/public/index.ts'
 import { registration } from '../../carve-js/cli/standard-extensions.ts'
 
 export const PREVIEW_EXTENSIONS = [
@@ -32,7 +32,7 @@ export interface PreviewResult {
 }
 
 export function renderPreview(source: string): PreviewResult {
-  const out = renderWithDocumentTransforms(source, registered.transforms, {
+  const out = renderWithDiagnostics(source, {
     extensions: registered.extensions,
     renderers: registered.renderers,
   }) as { html: string, diagnostics?: PreviewResult['diagnostics'] }

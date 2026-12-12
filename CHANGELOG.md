@@ -4,6 +4,18 @@ All notable changes to Carve Preview for Orca are recorded here. This project fo
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-12
+
+### Fixes
+
+- Restore preview rendering with the published [carve-js 0.2.1](https://github.com/markup-carve/carve-js/releases/tag/0.2.1) API.
+
+### Improvements
+
+- Update the embedded Carve renderer to 0.2.1 and source highlighting to [carve-grammars v0.2.2](https://github.com/markup-carve/carve-grammars/releases/tag/v0.2.2). The CSS source is [carve-css 0.2.1](https://github.com/markup-carve/carve-css/releases/tag/0.2.1).
+
+**Full Changelog**: https://github.com/markup-carve/orca-carve/compare/v0.2.0...v0.2.1
+
 ## [0.2.0] - 2026-12-04
 
 First release: a Carve 0.2 preview and source highlighting for `.crv` files in Orca.

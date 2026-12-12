@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/preview.test.js",
+    "test": "node --test test/preview.test.js test/release-021.test.js",
     "test:browser": "node --test test/*.browser.test.js",
     "build": "node build/build.mjs",
     "validate:manifest": "node scripts/validate-manifest.mjs"
