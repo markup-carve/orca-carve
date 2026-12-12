@@ -8,7 +8,7 @@ All notable changes to Carve Preview for Orca are recorded here. This project fo
 
 ### Fixes
 
-- Restore preview rendering with the published [carve-js 0.2.1](https://github.com/markup-carve/carve-js/releases/tag/0.2.1) API.
+- Restore preview rendering with the published [carve-js 0.2.1](https://github.com/markup-carve/carve-js/releases/tag/0.2.1) API (#8).
 
 ### Improvements
 
