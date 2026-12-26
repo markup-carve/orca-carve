@@ -1,6 +1,11 @@
 let mermaidLoading
 let chartLoading
 const mermaidCache = new Map()
+// Classes and data attributes can come from the document, so they never identify a diagram or hold its state.
+const mermaidSources = new WeakMap()
+const chartSources = new WeakMap()
+// Mermaid removes any element that already has its render id, so the id must not match one from the document.
+const renderId = `carve-mermaid-${Math.random().toString(36).slice(2)}`
 let sequence = 0
 let mermaidQueue = Promise.resolve()
 function load(src) {
@@ -22,7 +27,7 @@ function failure(node, source, error) {
   node.append(pre, message)
 }
 export async function renderDiagrams(root, theme, { mermaidEnabled = true, chartsEnabled = true } = {}) {
-  const mermaids = mermaidEnabled ? [...root.querySelectorAll('pre.mermaid, pre > code.language-mermaid')] : []
+  const mermaids = mermaidEnabled ? [...root.querySelectorAll('pre.mermaid:not(:has(> code)), pre > code.language-mermaid')] : []
   if (mermaids.length) {
     try {
       mermaidLoading ??= load('../vendor/mermaid/mermaid.min.js')
@@ -34,7 +39,8 @@ export async function renderDiagrams(root, theme, { mermaidEnabled = true, chart
         const source = original.textContent
         const div = document.createElement('div')
         div.className = 'preview-mermaid'
-        div.dataset.source = source
+        if (pre.id) div.id = pre.id
+        mermaidSources.set(div, source)
         pre.replaceWith(div)
         // Mermaid SVG ids must stay unique, so a repeated diagram gets its own cached render per occurrence.
         const occurrence = (seen.get(source) ?? 0) + 1
@@ -45,7 +51,7 @@ export async function renderDiagrams(root, theme, { mermaidEnabled = true, chart
           if (!svg) {
             const task = mermaidQueue.catch(() => {}).then(async () => {
               mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: theme === 'dark' ? 'dark' : 'default' })
-              return (await mermaid.render(`carve-mermaid-${++sequence}`, source)).svg
+              return (await mermaid.render(`${renderId}-${++sequence}`, source)).svg
             })
             mermaidQueue = task
             svg = await task
@@ -62,7 +68,7 @@ export async function renderDiagrams(root, theme, { mermaidEnabled = true, chart
       }
     }
   }
-  const charts = chartsEnabled ? [...root.querySelectorAll('div.chart:not([data-source])')] : []
+  const charts = chartsEnabled ? [...root.querySelectorAll('div.chart:has(> script[type="application/json"])')] : []
   if (charts.length) {
     try {
       chartLoading ??= load('../vendor/chart/chart.umd.js')
@@ -72,8 +78,8 @@ export async function renderDiagrams(root, theme, { mermaidEnabled = true, chart
       Chart.defaults.backgroundColor = theme === 'dark' ? '#5da9d1' : '#367ca7'
       for (const div of charts) {
         if (!div.isConnected) continue
-        const source = div.querySelector('script[type="application/json"]')?.textContent ?? ''
-        div.dataset.source = source
+        const source = div.querySelector(':scope > script[type="application/json"]').textContent
+        chartSources.set(div, source)
         try {
           const config = JSON.parse(source)
           if (!config?.data?.datasets?.length) throw new Error('The chart has no data.datasets to draw')
@@ -88,25 +94,25 @@ export async function renderDiagrams(root, theme, { mermaidEnabled = true, chart
   }
 }
 export async function rethemeMermaid(root, theme) {
-  const rendered = [...root.querySelectorAll('.preview-mermaid')]
+  const rendered = [...root.querySelectorAll('.preview-mermaid')].filter(div => mermaidSources.has(div))
   for (const div of rendered) {
     const pre = document.createElement('pre')
     pre.className = 'mermaid'
-    pre.textContent = div.dataset.source
+    if (div.id) pre.id = div.id
+    pre.textContent = mermaidSources.get(div)
     div.replaceWith(pre)
   }
   if (rendered.length) await renderDiagrams(root, theme, { chartsEnabled: false })
 }
 export async function rethemeCharts(root, theme) {
-  const rendered = [...root.querySelectorAll('div.chart[data-source]')]
+  const rendered = [...root.querySelectorAll('div.chart')].filter(div => chartSources.has(div))
   for (const div of rendered) {
     const canvas = div.querySelector('canvas')
     if (canvas) Chart.getChart(canvas)?.destroy()
     const script = document.createElement('script')
     script.type = 'application/json'
-    script.textContent = div.dataset.source
+    script.textContent = chartSources.get(div)
     div.replaceChildren(script)
-    delete div.dataset.source
   }
   if (rendered.length) await renderDiagrams(root, theme, { mermaidEnabled: false })
 }
