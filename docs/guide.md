@@ -17,6 +17,12 @@ Code fences show a language label and a **Copy** button. JavaScript, PHP, Carve,
 
 The renderer also supports tables, code groups, callouts, tabs, details, admonitions, task lists, footnotes, glossary entries, and table of contents directives. Open the outline with the menu button at the top right. Heading link buttons copy an in-page link. Internal links scroll to their target. **Copy HTML** copies a standalone document; **Export HTML** saves one through Orca's desktop save dialog.
 
+## Agent tools
+
+The plugin offers the [Carve MCP server](https://github.com/markup-carve/carve-mcp) to the agents Orca launches. Agents can use it to lint, format, render, import and upgrade Carve source. Find it as **carve** in **Settings → MCP servers** under **From plugins**, and choose which agents and workspaces use it.
+
+Orca starts the server with `npx`, so the host needs Node.js 20 or newer. The first start downloads the newest 0.2 release of `@markup-carve/carve-mcp` from npm. The server is a separate process outside the preview sandbox. The plugin configures no file roots for it, so agents pass Carve source as text.
+
 ## Keyboard shortcuts
 
 - **Ctrl+F** or **Cmd+F** opens Preview find.
@@ -26,4 +32,4 @@ The renderer also supports tables, code groups, callouts, tabs, details, admonit
 
 ## Sandbox limits
 
-Orca gives the preview the current document text, but no file path or file access. Carve includes cannot resolve. Relative images and links cannot open from the preview; relative images appear as placeholders and relative links are marked unavailable. The frame has no network access, so remote images appear as placeholders too. External web and mail links open through Orca after a click in the desktop app. HTML export uses Orca's desktop save dialog. The plugin requests no capabilities.
+Orca gives the preview the current document text, but no file path or file access. Carve includes cannot resolve. Relative images and links cannot open from the preview; relative images appear as placeholders and relative links are marked unavailable. The frame has no network access, so remote images appear as placeholders too. External web and mail links open through Orca after a click in the desktop app. HTML export uses Orca's desktop save dialog. The plugin requests no host API capabilities.
