@@ -4,6 +4,8 @@ const mermaidCache = new Map()
 // Classes and data attributes can come from the document, so they never identify a diagram or hold its state.
 const mermaidSources = new WeakMap()
 const chartSources = new WeakMap()
+// Mermaid removes any element that already has its render id, so the id must not match one from the document.
+const renderId = `carve-mermaid-${Math.random().toString(36).slice(2)}`
 let sequence = 0
 let mermaidQueue = Promise.resolve()
 function load(src) {
@@ -49,7 +51,7 @@ export async function renderDiagrams(root, theme, { mermaidEnabled = true, chart
           if (!svg) {
             const task = mermaidQueue.catch(() => {}).then(async () => {
               mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: theme === 'dark' ? 'dark' : 'default' })
-              return (await mermaid.render(`carve-mermaid-${++sequence}`, source)).svg
+              return (await mermaid.render(`${renderId}-${++sequence}`, source)).svg
             })
             mermaidQueue = task
             svg = await task

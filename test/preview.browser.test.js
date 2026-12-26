@@ -64,7 +64,7 @@ try {
       '::: graph {.chart}', 'Kept text', ':::', '',
       '::: panel {.preview-mermaid}', 'Kept panel', ':::', '',
       '```js {.mermaid}', 'const kept = 1', '```', '',
-      '```mermaid {#flow}', 'graph TD', ' A-->B', '```', '',
+      '```mermaid {#carve-mermaid-1}', 'graph TD', ' A-->B', '```', '',
       '```chart {data-source=survey}', '{"type":"bar","data":{"labels":["A"],"datasets":[{"data":[1]}]}}', '```',
     ].join('\n')
     const page = await browser.newPage()
@@ -76,7 +76,7 @@ try {
     }, text)
     await page.goto(`${host}/editor/preview.html`)
     const check = async () => {
-      await page.locator('#flow svg').waitFor({ timeout: 15000 })
+      await page.locator('#carve-mermaid-1 svg').waitFor({ timeout: 15000 })
       await page.locator('.chart[data-source=survey] canvas').waitFor({ timeout: 15000 })
       await page.locator('pre.mermaid code .hljs-keyword').waitFor({ timeout: 15000 })
       assert.equal(await page.locator('.graph.chart').innerText(), 'Kept text')
