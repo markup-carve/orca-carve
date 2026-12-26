@@ -11,6 +11,7 @@ Agents that Orca launches can now lint, format and convert Carve, and the previe
 ### Fixes
 
 - The preview applies attribute blocks on `:::` openers and code fences, such as `::: note {#id .wide}`, as Carve 0.2.3 defines them (#11).
+- Content with a `chart` or `mermaid` class of its own stays as written instead of turning into a diagram error, and links to a Mermaid diagram's id work (#11).
 
 ### Improvements
 

@@ -59,6 +59,38 @@ try {
       await page.close()
     })
   }
+  await test('document classes and data attributes do not turn content into diagrams', async () => {
+    const text = [
+      '::: graph {.chart}', 'Kept text', ':::', '',
+      '::: panel {.preview-mermaid}', 'Kept panel', ':::', '',
+      '```js {.mermaid}', 'const kept = 1', '```', '',
+      '```mermaid {#flow}', 'graph TD', ' A-->B', '```', '',
+      '```chart {data-source=survey}', '{"type":"bar","data":{"labels":["A"],"datasets":[{"data":[1]}]}}', '```',
+    ].join('\n')
+    const page = await browser.newPage()
+    await page.addInitScript(text => {
+      window.orca = {
+        on(name, cb) { if (name === 'theme') window.changeTheme = cb },
+        document: { onDidChange(cb) { setTimeout(() => cb({ version: 1, content: { kind: 'text', text } }), 50) } },
+      }
+    }, text)
+    await page.goto(`${host}/editor/preview.html`)
+    const check = async () => {
+      await page.locator('#flow svg').waitFor({ timeout: 15000 })
+      await page.locator('.chart[data-source=survey] canvas').waitFor({ timeout: 15000 })
+      await page.locator('pre.mermaid code .hljs-keyword').waitFor({ timeout: 15000 })
+      assert.equal(await page.locator('.graph.chart').innerText(), 'Kept text')
+      assert.equal(await page.locator('.panel.preview-mermaid').innerText(), 'Kept panel')
+      assert.equal(await page.locator('.preview-diagram-error').count(), 0)
+    }
+    await check()
+    await page.evaluate(async () => {
+      document.documentElement.classList.add('dark')
+      await window.changeTheme()
+    })
+    await check()
+    await page.close()
+  })
 } finally {
   await browser.close()
   server.close()
