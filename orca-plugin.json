@@ -5,11 +5,11 @@
   "id": "carve-preview",
   "name": "Carve Preview",
   "version": "0.2.1",
-  "description": "Adds a Preview view to Carve (.crv) files: the rendered document, updated as you type, with the standard Carve extensions.",
+  "description": "Adds a Preview view to Carve (.crv) files: the rendered document, updated as you type, with the standard Carve extensions. Gives agents the Carve MCP server for linting, formatting and converting.",
   "license": "MIT",
   "repository": "https://github.com/markup-carve/orca-carve",
   "engines": {
-    "orca": ">=1.4.248"
+    "orca": ">=1.4.276"
   },
   "screenshots": [
     {
@@ -57,6 +57,13 @@
         ],
         "path": "syntaxes/carve.tmLanguage.json",
         "configuration": "syntaxes/language-configuration.json"
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "carve",
+        "command": "npx",
+        "args": ["-y", "@markup-carve/carve-mcp@0.2"]
       }
     ]
   },
