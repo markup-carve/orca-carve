@@ -1,8 +1,12 @@
 import { copyText, feedback } from './copy.js'
+import { headingId, reveal } from './markup.js'
+
+const exported = ['Exported', 'Export failed']
 
 export function headingLinks(root) {
   for (const heading of root.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
-    if (!heading.id) continue
+    const id = headingId(heading)
+    if (!id) continue
     const button = document.createElement('button')
     button.className = 'preview-heading-link'
     button.type = 'button'
@@ -10,7 +14,7 @@ export function headingLinks(root) {
     button.dataset.label = '#'
     button.title = `Copy link to ${heading.textContent}`
     button.setAttribute('aria-label', button.title)
-    button.addEventListener('click', async () => feedback(button, await copyText(`#${heading.id}`)))
+    button.addEventListener('click', async () => feedback(button, await copyText(`#${id}`)))
     heading.append(button)
   }
 }
@@ -49,6 +53,7 @@ function standaloneHtml(root, css) {
     if (el.classList.contains('preview-find-match')) el.replaceWith(document.createTextNode(el.textContent))
     else el.remove()
   })
+  for (const input of clone.querySelectorAll('input[type="radio"]')) input.toggleAttribute('checked', input.checked)
   const canvases = [...clone.querySelectorAll('canvas')]
   const originals = [...root.querySelectorAll('canvas')]
   for (let i = 0; i < canvases.length; i++) {
@@ -87,7 +92,7 @@ export function setupToolbar(root, toolbar) {
   function update() {
     toc.replaceChildren()
     for (const heading of root.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
-      if (!heading.id) continue
+      if (!headingId(heading)) continue
       const item = document.createElement('button')
       item.type = 'button'
       item.className = 'preview-outline-item'
@@ -95,7 +100,7 @@ export function setupToolbar(root, toolbar) {
       const label = heading.cloneNode(true)
       label.querySelector('.preview-heading-link')?.remove()
       item.textContent = label.textContent.trim()
-      item.addEventListener('click', () => { heading.scrollIntoView({ behavior: 'smooth' }); outline.open = false })
+      item.addEventListener('click', () => { reveal(heading); heading.scrollIntoView({ behavior: 'smooth' }); outline.open = false })
       toc.append(item)
     }
     if (!toc.childElementCount) toc.textContent = 'No headings'
@@ -105,11 +110,11 @@ export function setupToolbar(root, toolbar) {
     catch { feedback(copyButton, false) }
   })
   exportButton.addEventListener('click', async () => {
-    if (!orca.files?.saveAs) { feedback(exportButton, false); return }
+    if (!orca.files?.saveAs) { feedback(exportButton, false, exported); return }
     try {
       const result = await orca.files.saveAs({ suggestedName: 'document.html', mimeType: 'text/html', data: await exportHtml(root) })
-      if (result.status === 'saved') feedback(exportButton, true)
-    } catch { feedback(exportButton, false) }
+      if (result.status === 'saved') feedback(exportButton, true, exported)
+    } catch { feedback(exportButton, false, exported) }
   })
   return { update }
 }

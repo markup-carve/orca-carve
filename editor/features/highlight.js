@@ -52,7 +52,7 @@ export async function highlightBlocks(root) {
     code.dataset.rawCode = raw
     const lang = language(code)
     // carve-css marks a {.diff} block but leaves line colors to the host, so diff blocks use the diff grammar.
-    const isDiff = pre.classList.contains('diff') || pre.parentElement?.classList.contains('diff')
+    const isDiff = pre.classList.contains('diff') || pre.parentElement?.matches('figure.diff')
     const grammar = isDiff ? 'diff' : lang
     if (globalThis.hljs) {
       try {

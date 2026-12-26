@@ -19,9 +19,12 @@ function render(node, tex, display) {
   node.innerHTML = html
 }
 
+// The renderer writes math as delimited text. A document block with the same classes is no formula.
+const isMath = (node, open, close) => !node.firstElementChild && node.textContent.startsWith(open) && node.textContent.endsWith(close)
+
 export async function renderMath(root) {
-  const blocks = [...root.querySelectorAll('.math.display')]
-  const inline = [...root.querySelectorAll('.math.inline')]
+  const blocks = [...root.querySelectorAll('.math.display')].filter(node => isMath(node, '\\[', '\\]'))
+  const inline = [...root.querySelectorAll('.math.inline')].filter(node => isMath(node, '\\(', '\\)'))
   if (!blocks.length && !inline.length) return
   try { await load() } catch { return }
   for (const block of blocks) {

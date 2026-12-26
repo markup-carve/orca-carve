@@ -27,8 +27,8 @@ export async function copyText(text) {
   }
 }
 
-export function feedback(button, ok) {
-  button.textContent = ok ? 'Copied' : 'Copy failed'
+export function feedback(button, ok, [done, failed] = ['Copied', 'Copy failed']) {
+  button.textContent = ok ? done : failed
   clearTimeout(button._resetTimer)
   button._resetTimer = setTimeout(() => { button.textContent = button.dataset.label ?? 'Copy' }, 1800)
 }

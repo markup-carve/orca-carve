@@ -1,3 +1,5 @@
+import { reveal } from './markup.js'
+
 export function matchRanges(haystack, needle) {
   if (!needle) return []
   const ranges = []
@@ -48,7 +50,9 @@ export function setupFind(root, bar) {
   function focusMatch(scroll = true) {
     marks.forEach((mark, i) => mark.classList.toggle('active', i === active))
     count.textContent = marks.length ? `${active + 1} of ${marks.length}` : '0 results'
-    if (scroll) marks[active]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (!scroll || !marks[active]) return
+    reveal(marks[active])
+    marks[active].scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
   function step(delta) { if (marks.length) { active = (active + delta + marks.length) % marks.length; focusMatch() } }
   function open() { bar.hidden = false; input.focus(); input.select(); update() }

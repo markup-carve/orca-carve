@@ -1,10 +1,11 @@
 import { highlightBlocks } from './features/highlight.js'
 import { renderMath } from './features/math.js'
-import { renderDiagrams, rethemeMermaid, rethemeCharts, destroyCharts } from './features/diagrams.js'
+import { renderDiagrams, rethemeDiagrams, destroyCharts } from './features/diagrams.js'
 import { replaceImages } from './features/images.js'
 import { anchorPosition, restorePosition } from './features/scroll.js'
 import { headingLinks, setupToolbar } from './features/toolbar.js'
 import { setupFind } from './features/find.js'
+import { findById, releaseReservedClasses, restoreTabs, reveal, selectedTabs } from './features/markup.js'
 
 const docEl = document.getElementById('doc')
 const problemsEl = document.getElementById('problems')
@@ -57,10 +58,16 @@ async function render(source) {
   let result
   try { result = carveOrca.renderPreview(source) } catch (error) { showError(error); return }
   const anchor = anchorPosition(docEl)
+  const tabs = selectedTabs(docEl)
   destroyCharts(docEl)
-  docEl.innerHTML = source.trim() ? result.html : '<p class="preview-empty">Start typing Carve in Source to see the preview.</p>'
+  // Parsed outside the page, so a remote image never starts to load before its placeholder replaces it.
+  const parsed = document.createElement('template')
+  parsed.innerHTML = source.trim() ? result.html : '<p class="preview-empty">Start typing Carve in Source to see the preview.</p>'
+  if (source.trim()) releaseReservedClasses(parsed.content)
+  replaceImages(parsed.content)
+  docEl.replaceChildren(parsed.content)
+  restoreTabs(docEl, tabs)
   lastSource = source
-  replaceImages(docEl)
   headingLinks(docEl)
   labelRelativeLinks()
   toolbar.update()
@@ -80,7 +87,7 @@ async function render(source) {
   window.removeEventListener('pointerdown', markMovement)
   window.removeEventListener('keydown', markKeyMovement)
   if (current === generation) {
-    if (theme() !== hydrationTheme) { await rethemeMermaid(docEl, theme()); await rethemeCharts(docEl, theme()) }
+    if (theme() !== hydrationTheme) await rethemeDiagrams(docEl, theme())
     if (!userMoved) restorePosition(docEl, anchor)
     find.refresh()
   }
@@ -100,8 +107,10 @@ docEl.addEventListener('click', event => {
   event.preventDefault()
   if (href.startsWith('#')) {
     let target
-    try { target = document.getElementById(decodeURIComponent(href.slice(1))) } catch { return }
-    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    try { target = findById(docEl, decodeURIComponent(href.slice(1))) } catch { return }
+    if (!target) return
+    reveal(target)
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' })
   } else if (/^(https?:|mailto:)/i.test(href)) {
     orca.shell?.openExternal?.(href).catch(() => {})
   }
@@ -116,5 +125,5 @@ function labelRelativeLinks() {
   }
 }
 theme()
-orca.on('theme', async () => { const value = theme(); await rethemeMermaid(docEl, value); await rethemeCharts(docEl, value) })
+orca.on('theme', async () => { await rethemeDiagrams(docEl, theme()); find.refresh() })
 orca.document.onDidChange(schedule)
