@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { rawCode } from '../editor/features/copy.js'
 import { matchRanges } from '../editor/features/find.js'
 import { nearestBlockIndex, scrollAdjustment } from '../editor/features/scroll.js'
 import { imageReason } from '../editor/features/images.js'
+import { reservedClasses } from '../editor/features/markup.js'
 
 test('copy strips callout markers and keeps source lines', () => {
   const code = { dataset: {}, cloneNode: () => {
@@ -64,4 +65,12 @@ test('showcase and adapted constructs fixtures render without diagnostics', () =
     const source = readFileSync(new URL(`./fixtures/${name}.crv`, import.meta.url), 'utf8')
     assert.deepEqual([...context.carveOrca.renderPreview(source).diagnostics], [], name)
   }
+})
+
+test('every class the preview uses for itself is reserved', () => {
+  const editor = new URL('../editor/', import.meta.url)
+  const files = ['preview.js', 'preview.css', ...readdirSync(new URL('features/', editor)).map(name => `features/${name}`)]
+  const used = files.flatMap(name => readFileSync(new URL(name, editor), 'utf8').match(/\bpreview-[a-z]+(?:-[a-z]+)*/g) ?? [])
+  assert.ok(used.length)
+  assert.deepEqual([...new Set(used)].filter(name => !reservedClasses.has(name)), [])
 })

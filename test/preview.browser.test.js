@@ -61,7 +61,7 @@ try {
   }
   const fence = (info, ...lines) => ['```' + info, ...lines, '```', ''].join('\n')
   const block = (info, ...lines) => [`::: ${info}`, ...lines, ':::', ''].join('\n')
-  const chart = label => `{"type":"bar","data":{"labels":["${label}"],"datasets":[{"data":[1]}]}}`
+  const chart = label => `{"type":"bar","data":{"labels":["${label}"],"datasets":[{"data":[1]}]},"options":{"animation":false}}`
   // Opens the preview on a document. The page gets show(text), changeTheme(dark) and the last export.
   async function open(text) {
     const page = await browser.newPage()
@@ -152,6 +152,7 @@ try {
       block('panel {.preview-code}', '', fence('js', 'const x = 1')),
       block('panel {.diff}', '', fence('js', 'const z = 1')),
       block('panel {.katex}', 'Needle'),
+      block('panel {.preview-card}', 'Card'),
       ...['toolbar', 'find-bar', 'outline-list', 'problems', 'copy-html'].map(id => block(`panel {#${id}}`, `Text ${id}`)),
       fence('chart {#a .preview-heading-link}', chart('A')),
       fence('chart {#b}', chart('B').replace('[1]', '[1,5,9]').replace('["B"]', '["B","C","D"]')),
@@ -162,6 +163,7 @@ try {
     assert.equal(await page.locator('pre .hljs-keyword').count(), 2)
     const styles = await page.locator('#doc .panel').evaluateAll(all => all.map(el => { const s = getComputedStyle(el); return `${s.position} ${s.opacity}` }))
     assert.deepEqual([...new Set(styles)], ['static 1'])
+    assert.equal(await page.locator('.panel.preview-card').count(), 1)
     const target = await page.evaluate(() => {
       let seen
       Element.prototype.scrollIntoView = function () { seen = this }
@@ -169,7 +171,6 @@ try {
       return seen.className
     })
     assert.equal(target, 'panel')
-    await page.waitForTimeout(600)
     const drawn = await page.locator('#b canvas').evaluate(canvas => canvas.toDataURL('image/png'))
     const html = await exportHtml()
     const doc = await page.evaluate(html => {
@@ -205,9 +206,12 @@ try {
     const html = await exportHtml()
     assert.deepEqual(await page.evaluate(html => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.tabs > input')].map(input => input.checked), html), [false, true])
     assert.equal(await page.locator('#export-html').textContent(), 'Exported')
-    await page.evaluate(text => window.show(`${text}\nNew\n`), text)
+    const other = text.slice(text.indexOf('::::')).replace('tabs', 'tabs {#other}').replace('Hey', 'More')
+    await page.evaluate(text => window.show(text), `${other}\n${text}\nNew\n`)
     await page.getByText('New', { exact: true }).waitFor()
-    assert.equal(await selected(), 1)
+    const checked = id => page.locator(`.tabs${id} > input`).evaluateAll(all => all.map(input => input.checked))
+    assert.deepEqual(await checked('#other'), [true, false])
+    assert.deepEqual(await checked(':not(#other)'), [false, true])
     await page.close()
   })
   await test('find follows a diagram that a theme change redraws', async () => {

@@ -1,9 +1,14 @@
 // Documents can put any class or id on their own blocks. The preview finds its own markup by class,
 // so names it reserves are taken off the document's elements before any other feature runs.
-const reserved = /^(?:preview-|katex)/
+export const reservedClasses = new Set([
+  'preview-code', 'preview-code-bar', 'preview-code-language', 'preview-copy-code', 'preview-diagram-error', 'preview-empty',
+  'preview-error', 'preview-find-match', 'preview-heading-link', 'preview-image-placeholder', 'preview-mermaid',
+  'preview-outline-item', 'preview-unavailable-link', 'katex',
+])
+const isReserved = name => reservedClasses.has(name) || name.startsWith('katex-')
 export function releaseReservedClasses(root) {
   for (const element of root.querySelectorAll('[class*="preview-"], [class*="katex"]')) {
-    for (const name of [...element.classList]) if (reserved.test(name)) element.classList.remove(name)
+    for (const name of [...element.classList]) if (isReserved(name)) element.classList.remove(name)
     if (!element.classList.length) element.removeAttribute('class')
   }
 }
@@ -35,7 +40,7 @@ export function reveal(element) {
 function tabGroups(root) {
   return [...root.querySelectorAll('.tabs, .code-group')].map(group => ({
     inputs: radios(group),
-    key: [...group.children].filter(child => child.localName === 'label').map(label => label.textContent).join('\n'),
+    key: group.id ? `#${group.id}` : [group.matches('.tabs'), ...[...group.children].filter(child => child.localName === 'label').map(label => label.textContent)].join('\n'),
   })).filter(group => group.inputs.length)
 }
 export function selectedTabs(root) {
