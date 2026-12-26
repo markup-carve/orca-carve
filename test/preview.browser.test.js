@@ -217,6 +217,13 @@ try {
     await page.evaluate(text => window.show(text), reordered)
     await page.getByText('Three').waitFor()
     assert.deepEqual(await checked('#other'), [true, false, false])
+    const pair = second => [':::: tabs {#other}', '::: tab "Same"', 'A', ':::', `::: tab "${second}"`, 'B', ':::', '::::'].join('\n')
+    await page.evaluate(text => window.show(text), pair('Same'))
+    await page.waitForFunction(() => document.querySelectorAll('#other > input').length === 2)
+    await page.locator('#other > input').nth(1).evaluate(input => { input.checked = true })
+    await page.evaluate(text => window.show(text), pair('Renamed'))
+    await page.getByText('Renamed').waitFor()
+    assert.deepEqual(await checked('#other'), [false, true])
     await page.close()
   })
   await test('find follows a diagram that a theme change redraws', async () => {

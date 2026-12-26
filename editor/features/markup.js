@@ -37,6 +37,7 @@ export function reveal(element) {
   }
 }
 
+const uniqueIndex = (labels, label) => labels.indexOf(label) === labels.lastIndexOf(label) ? labels.indexOf(label) : -1
 function tabGroups(root) {
   return [...root.querySelectorAll('.tabs, .code-group')].map(group => {
     const labels = [...group.children].filter(child => child.localName === 'label').map(label => label.textContent)
@@ -46,7 +47,7 @@ function tabGroups(root) {
 export function selectedTabs(root) {
   return tabGroups(root).map(({ key, labels, inputs }) => {
     const index = inputs.findIndex(input => input.checked)
-    return { key, index, label: labels[index] }
+    return { key, index, label: uniqueIndex(labels, labels[index]) < 0 ? undefined : labels[index] }
   })
 }
 export function restoreTabs(root, selected) {
@@ -55,8 +56,8 @@ export function restoreTabs(root, selected) {
     const at = left.findIndex(entry => entry.key === key)
     if (at < 0) continue
     const [{ index, label }] = left.splice(at, 1)
-    const named = labels.indexOf(label)
-    const input = inputs[named >= 0 && named === labels.lastIndexOf(label) ? named : index]
+    const named = uniqueIndex(labels, label)
+    const input = inputs[named < 0 ? index : named]
     if (input) input.checked = true
   }
 }
