@@ -9,7 +9,8 @@ export function replaceImages(root) {
     const reason = imageReason(src)
     if (!reason) continue
     const box = document.createElement('span')
-    box.className = 'preview-image-placeholder'
+    for (const { name, value } of image.attributes) if (/^(?:id|class|title|lang|dir|data-.*)$/.test(name)) box.setAttribute(name, value)
+    box.classList.add('preview-image-placeholder')
     box.setAttribute('role', 'img')
     box.setAttribute('aria-label', image.alt || src)
     const label = document.createElement('strong')

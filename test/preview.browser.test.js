@@ -59,36 +59,170 @@ try {
       await page.close()
     })
   }
-  await test('document classes and data attributes do not turn content into diagrams', async () => {
-    const text = [
-      '::: graph {.chart}', 'Kept text', ':::', '',
-      '::: panel {.preview-mermaid}', 'Kept panel', ':::', '',
-      '```js {.mermaid}', 'const kept = 1', '```', '',
-      '```mermaid {#carve-mermaid-1}', 'graph TD', ' A-->B', '```', '',
-      '```chart {data-source=survey}', '{"type":"bar","data":{"labels":["A"],"datasets":[{"data":[1]}]}}', '```',
-    ].join('\n')
+  const fence = (info, ...lines) => ['```' + info, ...lines, '```', ''].join('\n')
+  const block = (info, ...lines) => [`::: ${info}`, ...lines, ':::', ''].join('\n')
+  const chart = label => `{"type":"bar","data":{"labels":["${label}"],"datasets":[{"data":[1]}]}}`
+  // Opens the preview on a document. The page gets show(text), changeTheme(dark) and the last export.
+  async function open(text) {
     const page = await browser.newPage()
+    const problems = []
+    const requests = []
+    page.on('pageerror', error => problems.push(error.message))
+    page.on('request', request => { if (!request.url().startsWith(host) && !request.url().startsWith('data:')) requests.push(request.url()) })
     await page.addInitScript(text => {
+      let change
+      let theme
       window.orca = {
-        on(name, cb) { if (name === 'theme') window.changeTheme = cb },
-        document: { onDidChange(cb) { setTimeout(() => cb({ version: 1, content: { kind: 'text', text } }), 50) } },
+        on(name, cb) { if (name === 'theme') theme = cb },
+        document: { onDidChange(cb) { change = cb; setTimeout(() => window.show(text), 50) } },
+        files: { async saveAs({ data }) { window.exported = data; return { status: 'saved' } } },
       }
+      window.show = text => change({ version: 1, content: { kind: 'text', text } })
+      window.changeTheme = dark => { document.documentElement.classList.toggle('dark', dark); return theme() }
     }, text)
     await page.goto(`${host}/editor/preview.html`)
+    await page.locator('#doc > *').first().waitFor()
+    const exportHtml = async () => {
+      await page.locator('body > #toolbar #export-html:enabled').click({ timeout: 15000 })
+      await page.waitForFunction(() => window.exported)
+      return page.evaluate(() => { const html = window.exported; window.exported = undefined; return html })
+    }
+    const search = async needle => {
+      if (await page.locator('body > #find-bar').isHidden()) await page.keyboard.press('Control+f')
+      await page.locator('#find-input').fill(needle)
+      return page.locator('body > #find-bar output').textContent()
+    }
+    return { page, problems, requests, exportHtml, search }
+  }
+
+  await test('document classes and data attributes do not turn content into diagrams', async () => {
+    const { page, problems } = await open([
+      block('graph {.chart}', 'Kept text'),
+      block('panel {.preview-mermaid}', 'Kept panel'),
+      fence('js {.mermaid}', 'const kept = 1'),
+      fence('mermaid {#carve-mermaid-1 .wide data-kind=test aria-label="Sales"}', 'graph TD', ' A-->B'),
+      fence('chart {data-source=survey}', chart('A')),
+      fence('chart {#math-chart .math .display}', chart('B')),
+    ].join('\n'))
     const check = async () => {
-      await page.locator('#carve-mermaid-1 svg').waitFor({ timeout: 15000 })
+      await page.locator('#carve-mermaid-1.wide[data-kind=test][aria-label=Sales] svg').waitFor({ timeout: 15000 })
       await page.locator('.chart[data-source=survey] canvas').waitFor({ timeout: 15000 })
+      await page.locator('#math-chart canvas').waitFor({ timeout: 15000 })
       await page.locator('pre.mermaid code .hljs-keyword').waitFor({ timeout: 15000 })
       assert.equal(await page.locator('.graph.chart').innerText(), 'Kept text')
-      assert.equal(await page.locator('.panel.preview-mermaid').innerText(), 'Kept panel')
+      assert.equal(await page.locator('.panel').innerText(), 'Kept panel')
       assert.equal(await page.locator('.preview-diagram-error').count(), 0)
     }
     await check()
-    await page.evaluate(async () => {
-      document.documentElement.classList.add('dark')
-      await window.changeTheme()
-    })
+    await page.evaluate(() => Promise.all([window.changeTheme(true), window.changeTheme(false), window.changeTheme(true)]))
     await check()
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
+  await test('a chart that fails leaves no instance behind', async () => {
+    const { page } = await open(fence('chart', chart('A').replace('bar', 'noSuchType')))
+    await page.locator('.preview-diagram-error').waitFor({ timeout: 15000 })
+    await page.evaluate(() => window.changeTheme(true))
+    assert.equal(await page.evaluate(() => Object.keys(Chart.instances).length), 0)
+    await page.close()
+  })
+  await test('math classes on document blocks leave them alone', async () => {
+    const { page, problems } = await open([
+      block('panel {.math .inline}', '= Title', '', '*bold*'),
+      fence('js {.math .display}', 'const x = 1 <1>') + '<1> One\n',
+      fence('js', 'const y = 2'),
+      fence('math', 'x^2'),
+      'And $`a`',
+    ].join('\n'))
+    await page.locator('.katex').nth(1).waitFor()
+    await page.locator('.preview-copy-code').nth(1).waitFor({ state: 'attached' })
+    assert.equal(await page.locator('.katex').count(), 2)
+    assert.equal(await page.locator('.panel h1').count(), 1)
+    assert.equal(await page.locator('.panel strong').innerText(), 'bold')
+    assert.equal(await page.locator('pre .callout').count(), 1)
+    assert.equal(await page.locator('pre .hljs-keyword').count(), 2)
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
+  await test('names of preview controls stay usable in documents', async () => {
+    const { page, exportHtml, search } = await open([
+      block('panel {.preview-heading-link}', 'First'),
+      block('panel {.preview-code-bar}', 'Second'),
+      block('panel {.preview-find-match}', '*bold* [link](#copy-html)'),
+      block('panel {.preview-code}', '', fence('js', 'const x = 1')),
+      block('panel {.diff}', '', fence('js', 'const z = 1')),
+      block('panel {.katex}', 'Needle'),
+      ...['toolbar', 'find-bar', 'outline-list', 'problems', 'copy-html'].map(id => block(`panel {#${id}}`, `Text ${id}`)),
+      fence('chart {#a .preview-heading-link}', chart('A')),
+      fence('chart {#b}', chart('B').replace('[1]', '[1,5,9]').replace('["B"]', '["B","C","D"]')),
+    ].join('\n'))
+    await page.locator('.preview-copy-code').nth(1).waitFor({ state: 'attached' })
+    await page.locator('#b canvas').waitFor({ timeout: 15000 })
+    assert.equal(await page.locator('.preview-copy-code').count(), 2)
+    assert.equal(await page.locator('pre .hljs-keyword').count(), 2)
+    const styles = await page.locator('#doc .panel').evaluateAll(all => all.map(el => { const s = getComputedStyle(el); return `${s.position} ${s.opacity}` }))
+    assert.deepEqual([...new Set(styles)], ['static 1'])
+    const target = await page.evaluate(() => {
+      let seen
+      Element.prototype.scrollIntoView = function () { seen = this }
+      document.querySelector('#doc a[href="#copy-html"]').click()
+      return seen.className
+    })
+    assert.equal(target, 'panel')
+    await page.waitForTimeout(600)
+    const drawn = await page.locator('#b canvas').evaluate(canvas => canvas.toDataURL('image/png'))
+    const html = await exportHtml()
+    const doc = await page.evaluate(html => {
+      const parsed = new DOMParser().parseFromString(html, 'text/html')
+      return { text: parsed.querySelector('main').textContent, strong: parsed.querySelectorAll('.panel strong').length, link: parsed.querySelectorAll('.panel a').length, image: parsed.querySelector('#b img').src, images: parsed.querySelectorAll('.chart img').length }
+    }, html)
+    for (const text of ['First', 'Second', 'bold', 'Needle']) assert.ok(doc.text.includes(text), text)
+    assert.deepEqual([doc.strong, doc.link, doc.images], [1, 1, 2])
+    assert.equal(doc.image, drawn)
+    assert.equal(await search('Second'), '1 of 1')
+    assert.equal(await search('Needle'), '1 of 1')
+    await page.close()
+  })
+  await test('outline, find, links and export follow tabs', async () => {
+    const text = [
+      '= Heading', '', '== Part', '', '[Go](#Hey)', '',
+      ':::: tabs', '::: tab "One"', 'First', ':::', '::: tab "Two"', '= Hey', '', 'Hidden', ':::', '::::', '',
+    ].join('\n')
+    const { page, exportHtml, search } = await open(text)
+    await page.locator('.tabs').waitFor()
+    const selected = () => page.locator('.tabs > input').evaluateAll(all => all.findIndex(input => input.checked))
+    const selectFirst = () => page.locator('.tabs > input').first().evaluate(input => { input.checked = true })
+    assert.deepEqual(await page.locator('.preview-outline-item').evaluateAll(all => all.map(el => el.textContent)), ['Heading', 'Part', 'Hey'])
+    assert.equal(await page.locator('.preview-heading-link').count(), 3)
+    await page.locator('.preview-outline-item').nth(2).evaluate(el => el.click())
+    assert.equal(await selected(), 1)
+    await selectFirst()
+    await page.locator('#doc a[href="#Hey"]').click()
+    assert.equal(await selected(), 1)
+    await selectFirst()
+    assert.equal(await search('Hidden'), '1 of 1')
+    assert.equal(await selected(), 1)
+    const html = await exportHtml()
+    assert.deepEqual(await page.evaluate(html => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.tabs > input')].map(input => input.checked), html), [false, true])
+    assert.equal(await page.locator('#export-html').textContent(), 'Exported')
+    await page.evaluate(text => window.show(`${text}\nNew\n`), text)
+    await page.getByText('New', { exact: true }).waitFor()
+    assert.equal(await selected(), 1)
+    await page.close()
+  })
+  await test('find follows a diagram that a theme change redraws', async () => {
+    const { page, search } = await open(fence('chart', '{}'))
+    await page.locator('.preview-diagram-error').waitFor({ timeout: 15000 })
+    assert.equal(await search('datasets'), '1 of 1')
+    await page.evaluate(() => window.changeTheme(true))
+    assert.equal(await page.locator('.preview-find-match').count(), 1)
+    await page.close()
+  })
+  await test('image placeholders keep the id and load nothing', async () => {
+    const { page, requests } = await open('![Foo](https://example.com/a.png){#abc .wide}\n\n![Bar](b.png){srcset="https://example.com/b.png 1x"}\n')
+    await page.locator('#abc.wide.preview-image-placeholder').waitFor()
+    await page.waitForTimeout(300)
+    assert.deepEqual(requests, [])
     await page.close()
   })
 } finally {

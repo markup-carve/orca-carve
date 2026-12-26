@@ -91,6 +91,11 @@ jobs:
           fi
           gh release view "$RELEASE_TAG" --json isDraft,tagName,targetCommitish,body |
             jq -e --arg tag "$RELEASE_TAG" '.isDraft and .tagName == $tag and .targetCommitish == "main" and (.body | length > 0)' >/dev/null
+          node scripts/release-notes.mjs "$RELEASE_TAG" "$RUNNER_TEMP/release-notes.md"
+          if [ "$(gh release view "$RELEASE_TAG" --json body --jq .body | tr -d '\r')" != "$(cat "$RUNNER_TEMP/release-notes.md")" ]; then
+            echo '::error::the draft notes differ from the CHANGELOG section'
+            exit 1
+          fi
       - name: Push the approved tag
         run: |
           if ! git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null; then

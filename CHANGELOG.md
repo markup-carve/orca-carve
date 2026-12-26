@@ -11,7 +11,10 @@ Agents that Orca launches can now lint, format and convert Carve, and the previe
 ### Fixes
 
 - The preview applies attribute blocks on `:::` openers and code fences, such as `::: note {#id .wide}`, as Carve 0.2.3 defines them (#11).
-- Content with a `chart` or `mermaid` class of its own stays as written instead of turning into a diagram error, and links to a Mermaid diagram's id work (#11).
+- Classes and ids in a document no longer clash with the preview's own. Blocks named `chart`, `math` or `toolbar`, for example, keep their content, position and place in the exported HTML (#11, #12).
+- Mermaid diagrams and image placeholders keep their id and other attributes, so links to them work (#11, #12).
+- The outline and heading links work for sections. Outline, links and find open the tab that holds the target, and the selected tab survives edits and export (#12).
+- Remote images no longer start to load before their placeholder appears (#12).
 
 ### Improvements
 
