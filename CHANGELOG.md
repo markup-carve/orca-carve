@@ -4,10 +4,6 @@ All notable changes to Carve Preview for Orca are recorded here. This project fo
 
 ## [Unreleased]
 
-### Improvements
-
-- Offer the [Carve MCP server](https://github.com/markup-carve/carve-mcp) to the agents Orca launches, so they can lint, format, render and convert Carve. The plugin now needs Orca 1.4.276 or newer.
-
 ## [0.2.1] - 2026-12-12
 
 ### Fixes
