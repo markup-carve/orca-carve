@@ -4,6 +4,21 @@ All notable changes to Carve Preview for Orca are recorded here. This project fo
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-27
+
+Agents that Orca launches can now lint, format and convert Carve, and the preview follows Carve 0.2.3.
+
+### Fixes
+
+- The preview applies attribute blocks on `:::` openers and code fences, such as `::: note {#id .wide}`, as Carve 0.2.3 defines them (#11).
+
+### Improvements
+
+- Offer the [Carve MCP server](https://github.com/markup-carve/carve-mcp) to the agents Orca launches. Choose the agents under Settings, MCP servers. The plugin now needs Orca 1.4.276 or newer, and Orca asks you to approve this update because the server runs outside the preview sandbox (#10).
+- Update the embedded renderer to [carve-js 0.2.3](https://github.com/markup-carve/carve-js/releases/tag/0.2.3) and the highlighting in Source and code blocks to [carve-grammars v0.2.9](https://github.com/markup-carve/carve-grammars/releases/tag/v0.2.9) (#11).
+
+**Full Changelog**: https://github.com/markup-carve/orca-carve/compare/v0.2.1...v0.2.2
+
 ## [0.2.1] - 2026-12-12
 
 ### Fixes
