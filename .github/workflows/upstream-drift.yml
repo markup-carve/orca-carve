@@ -15,11 +15,14 @@ jobs:
         with:
           node-version: lts/*
       - run: npm ci --prefix build
-      - name: Fetch upstream main branches
+      - name: Fetch the latest upstream releases
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone --quiet --depth 1 https://github.com/markup-carve/carve-js.git /tmp/carve-js
-          git clone --quiet --depth 1 https://github.com/markup-carve/carve-css.git /tmp/carve-css
-          git clone --quiet --depth 1 https://github.com/markup-carve/carve-grammars.git /tmp/carve-grammars
+          for repo in carve-js carve-css carve-grammars; do
+            tag="$(gh release view --repo "markup-carve/$repo" --json tagName --jq .tagName)"
+            git clone --quiet --depth 1 --branch "$tag" "https://github.com/markup-carve/$repo.git" "/tmp/$repo"
+          done
           npm ci --prefix /tmp/carve-js --omit=dev --ignore-scripts --no-audit --no-fund
       - name: Compare generated files
         env:
@@ -31,7 +34,7 @@ jobs:
           if [ -n "$(git status --porcelain -- vendor/ syntaxes/)" ]; then
             {
               echo '## Upstream vendor drift'
-              echo 'Rebuild from the three upstream main branches and review these paths:'
+              echo 'Rebuild from the latest upstream releases and review these paths:'
               echo '```'
               git status --short -- vendor/ syntaxes/
               echo '```'
@@ -39,4 +42,4 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo 'Vendor and syntax files match upstream main.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Vendor and syntax files match the latest upstream releases.' >> "$GITHUB_STEP_SUMMARY"
