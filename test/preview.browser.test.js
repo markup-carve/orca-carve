@@ -212,6 +212,11 @@ try {
     const checked = id => page.locator(`.tabs${id} > input`).evaluateAll(all => all.map(input => input.checked))
     assert.deepEqual(await checked('#other'), [true, false])
     assert.deepEqual(await checked(':not(#other)'), [false, true])
+    await page.locator('#other > input').nth(1).evaluate(input => { input.checked = true })
+    const reordered = [':::: tabs {#other}', '::: tab "Two"', 'B', ':::', '::: tab "Three"', 'C', ':::', '::: tab "One"', 'A', ':::', '::::'].join('\n')
+    await page.evaluate(text => window.show(text), reordered)
+    await page.getByText('Three').waitFor()
+    assert.deepEqual(await checked('#other'), [true, false, false])
     await page.close()
   })
   await test('find follows a diagram that a theme change redraws', async () => {

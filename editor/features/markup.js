@@ -38,20 +38,25 @@ export function reveal(element) {
 }
 
 function tabGroups(root) {
-  return [...root.querySelectorAll('.tabs, .code-group')].map(group => ({
-    inputs: radios(group),
-    key: group.id ? `#${group.id}` : [group.matches('.tabs'), ...[...group.children].filter(child => child.localName === 'label').map(label => label.textContent)].join('\n'),
-  })).filter(group => group.inputs.length)
+  return [...root.querySelectorAll('.tabs, .code-group')].map(group => {
+    const labels = [...group.children].filter(child => child.localName === 'label').map(label => label.textContent)
+    return { inputs: radios(group), labels, key: group.id ? `#${group.id}` : [group.matches('.tabs'), ...labels].join('\n') }
+  }).filter(group => group.inputs.length)
 }
 export function selectedTabs(root) {
-  return tabGroups(root).map(({ key, inputs }) => ({ key, index: inputs.findIndex(input => input.checked) }))
+  return tabGroups(root).map(({ key, labels, inputs }) => {
+    const index = inputs.findIndex(input => input.checked)
+    return { key, index, label: labels[index] }
+  })
 }
 export function restoreTabs(root, selected) {
   const left = [...selected]
-  for (const { key, inputs } of tabGroups(root)) {
+  for (const { key, labels, inputs } of tabGroups(root)) {
     const at = left.findIndex(entry => entry.key === key)
     if (at < 0) continue
-    const [{ index }] = left.splice(at, 1)
-    if (inputs[index]) inputs[index].checked = true
+    const [{ index, label }] = left.splice(at, 1)
+    const named = labels.indexOf(label)
+    const input = inputs[named >= 0 && named === labels.lastIndexOf(label) ? named : index]
+    if (input) input.checked = true
   }
 }
