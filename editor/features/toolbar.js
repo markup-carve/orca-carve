@@ -47,8 +47,12 @@ async function exportHtml(root, settled) {
   const styles = await cssReady
   if (!styles) throw new Error('Styles could not be loaded')
   await settled()
-  finishCharts(root)
-  return standaloneHtml(root, styles[document.documentElement.dataset.theme === 'dark' ? 1 : 0])
+  const restoreCharts = finishCharts(root)
+  try {
+    return standaloneHtml(root, styles[document.documentElement.dataset.theme === 'dark' ? 1 : 0])
+  } finally {
+    restoreCharts()
+  }
 }
 function standaloneHtml(root, css) {
   const clone = root.cloneNode(true)
