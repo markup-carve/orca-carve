@@ -100,14 +100,19 @@ function schedule(documentState) {
   else timer = setTimeout(() => render(source), 120)
 }
 
+// Browsers try the fragment as written before they decode it, and an id may contain a bare percent sign.
+function linkTarget(fragment) {
+  const literal = findById(docEl, fragment)
+  if (literal) return literal
+  try { return findById(docEl, decodeURIComponent(fragment)) } catch { return null }
+}
 docEl.addEventListener('click', event => {
   const link = event.target.closest?.('a[href]')
   if (!link) return
   const href = link.getAttribute('href') || ''
   event.preventDefault()
   if (href.startsWith('#')) {
-    let target
-    try { target = findById(docEl, decodeURIComponent(href.slice(1))) } catch { return }
+    const target = linkTarget(href.slice(1))
     if (!target) return
     reveal(target)
     target.scrollIntoView({ behavior: 'smooth', block: 'start' })
