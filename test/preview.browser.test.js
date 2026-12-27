@@ -411,6 +411,21 @@ try {
     assert.equal(await page.locator('#doc').innerHTML(), before)
     await page.close()
   })
+  await test('find moves no text and keeps footnote numbers apart', async () => {
+    const { page, search } = await open('Page 12[^p] shows *some* text.\n\n[^p]: Note.\n')
+    const width = () => page.evaluate(() => { const range = document.createRange(); range.selectNodeContents(document.querySelector('#doc p')); return range.getBoundingClientRect().width })
+    const before = await width()
+    assert.equal(await search('page 121'), '0 results')
+    assert.equal(await search('shows some text'), '1 of 1')
+    assert.ok(Math.abs(await width() - before) < 1)
+    // A hit keeps the colors that the theme gives every mark.
+    const [hit, plain] = await page.evaluate(() => {
+      const mark = document.querySelector('#doc').appendChild(document.createElement('mark'))
+      return [document.querySelector('.preview-find-match'), mark].map(node => { const { color, backgroundColor } = getComputedStyle(node); return { color, backgroundColor } })
+    })
+    assert.deepEqual(hit, plain)
+    await page.close()
+  })
   await test('find keeps callout badges apart from the code', async () => {
     const { page, search } = await open(`${fence('js', 'const x = 2 <1>')}\n<1> Step\n`)
     await page.locator('pre .hljs-keyword').waitFor()

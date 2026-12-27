@@ -17,8 +17,8 @@ function textRuns(root) {
       if (node.nodeType === Node.TEXT_NODE) { runs.at(-1).push(node); continue }
       if (node.nodeType !== Node.ELEMENT_NODE) continue
       if (node.matches(skipped)) { split(); continue }
-      // A callout badge is laid out inline, but its number is no part of the code.
-      const inline = !node.matches('pre .callout') && /^(?:inline|contents)/.test(getComputedStyle(node).display)
+      // A callout badge or footnote number is laid out inline, but is no part of the text around it.
+      const inline = !node.matches('pre .callout, [role="doc-noteref"]') && /^(?:inline|contents)/.test(getComputedStyle(node).display)
       if (!inline) split()
       visit(node)
       if (!inline) split()
