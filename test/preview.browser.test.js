@@ -170,17 +170,28 @@ try {
     await page.close()
   })
   await test('export draws the chart of a hidden tab and leaves a tooltip out', async () => {
-    const text = [':::: tabs', '::: tab "One"', fence('chart', chart('A')), ':::', '::: tab "Two"', fence('chart', chart('B')), ':::', '::::', ''].join('\n')
+    const text = [':::: tabs', '::: tab "One"', fence('chart', chart('A')), ':::', '::: tab "Two"', fence('chart', chart('B').replace(',"options":{"animation":false}', ',"options":{"plugins":{"tooltip":{"enabled":false,"position":"center"}}}')), ':::', '::::', ''].join('\n')
     const { page, exportHtml } = await open(text)
     await page.waitForFunction(() => window.Chart && Object.keys(Chart.instances).length === 2)
     const images = html => [...html.matchAll(/<img src="([^"]*)"/g)].map(match => match[1])
+    // The click comes from the page, so the pointer stays on the chart.
+    const exportTwice = async () => {
+      await page.evaluate(() => {
+        window.files = []
+        window.orca.files.saveAs = async ({ data }) => { window.files.push(data); return { status: 'saved' } }
+        for (let i = 0; i < 2; i++) document.getElementById('export-html').click()
+      })
+      await page.waitForFunction(() => window.files.length === 2, null, { timeout: 5000 })
+      return page.evaluate(() => window.files)
+    }
     const clean = images(await exportHtml())
     assert.equal(clean.length, 2)
     for (const image of clean) assert.match(image, /^data:image\/png/)
     const box = await page.locator('#doc canvas').first().boundingBox()
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.waitForFunction(() => Chart.getChart(document.querySelector('#doc canvas')).tooltip.opacity > 0)
-    assert.equal(images(await exportHtml())[0], clean[0])
+    const twice = await exportTwice()
+    for (const html of twice) assert.deepEqual(images(html), clean)
     const second = page.locator('.tabs > input').nth(1)
     await second.evaluate(input => { input.click() })
     await page.waitForFunction(() => { const canvas = document.querySelectorAll('#doc canvas')[1]; return canvas.clientWidth > 0 && canvas.clientWidth === canvas.parentElement.clientWidth })

@@ -125,8 +125,8 @@ export function finishCharts(root) {
     const chart = Chart.getChart(canvas)
     if (!chart) continue
     chart.stop()
-    chart.tooltip?.setActiveElements([], { x: 0, y: 0 })
-    chart.setActiveElements([])
+    if (chart.tooltip?.getActiveElements().length) chart.tooltip.setActiveElements([], { x: 0, y: 0 })
+    if (chart.getActiveElements().length) chart.setActiveElements([])
     if (!chart.width || !chart.height) {
       hidden.push(chart)
       chart.resize(600, 300)
@@ -135,7 +135,12 @@ export function finishCharts(root) {
     if (chart.tooltip) chart.tooltip.opacity = 0
     chart.draw()
   }
-  return () => { for (const chart of hidden) chart.resize(0, 0) }
+  return () => {
+    for (const chart of hidden) {
+      chart.stop()
+      chart.resize(0, 0)
+    }
+  }
 }
 export function destroyCharts(root) {
   if (globalThis.Chart) for (const div of root.querySelectorAll('div.chart')) destroyChart(div)
