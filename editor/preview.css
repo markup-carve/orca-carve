@@ -96,6 +96,15 @@ body > #find-bar input { width: 12rem; max-width: 35vw; background: var(--orca-b
 .preview-find-match { background: #e8c03d; color: #111; }
 .carve .preview-find-match { padding: 0; }
 .preview-find-match.active { outline: 2px solid #a34a00; }
+/* A hit that spans formatting has one mark per formatted part. Together they draw one box. */
+.preview-find-match.part:not(.first) { border-start-start-radius: 0; border-end-start-radius: 0; }
+.preview-find-match.part:not(.last) { border-start-end-radius: 0; border-end-end-radius: 0; }
+.preview-find-match.part.active { outline: 0; border-block: 2px solid #a34a00; }
+.preview-find-match.part.active.first { border-inline-start: 2px solid #a34a00; margin-inline-start: -2px; }
+.preview-find-match.part.active.last { border-inline-end: 2px solid #a34a00; margin-inline-end: -2px; }
+/* Inline code pads its text. A part that continues past that edge covers the padding, so no gap opens. */
+.carve :not(pre) > code > .preview-find-match.part:not(.first) { margin-inline-start: -.35em; padding-inline-start: .35em; }
+.carve :not(pre) > code > .preview-find-match.part:not(.last) { margin-inline-end: -.35em; padding-inline-end: .35em; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; } }
 /* Highlighting trims the space the engine writes before a callout marker, so restore the gap here. */
 .carve .preview-code pre .callout { margin-inline-start: .75em; }

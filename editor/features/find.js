@@ -75,6 +75,12 @@ export function setupFind(root, bar) {
       }
       offset = end
     }
+    for (const marks of found) {
+      if (marks.length < 2) continue
+      for (const mark of marks) mark.classList.add('part')
+      marks[0].classList.add('first')
+      marks.at(-1).classList.add('last')
+    }
     return found
   }
   function focusMatch(scroll = true) {
