@@ -115,6 +115,33 @@ export async function rethemeDiagrams(root, theme) {
   const charts = [...root.querySelectorAll('div.chart')].filter(div => chartSources.has(div))
   await Promise.all([mermaids.length && drawMermaids(mermaids, theme), charts.length && drawCharts(charts, theme)])
 }
+// A chart is blank when its opening animation starts and in a hidden tab, so an export jumps to the end of the
+// animation, without a tooltip, and gives a hidden chart its default size. The returned function takes that size back;
+// Chart.js would keep it when the tab opens.
+export function finishCharts(root) {
+  const hidden = []
+  if (!globalThis.Chart) return () => {}
+  for (const canvas of root.querySelectorAll('div.chart canvas')) {
+    const chart = Chart.getChart(canvas)
+    if (!chart) continue
+    chart.stop()
+    if (chart.tooltip?.getActiveElements().length) chart.tooltip.setActiveElements([], { x: 0, y: 0 })
+    if (chart.getActiveElements().length) chart.setActiveElements([])
+    if (!chart.width || !chart.height) {
+      hidden.push(chart)
+      chart.resize(600, 300)
+    }
+    chart.update('none')
+    if (chart.tooltip) chart.tooltip.opacity = 0
+    chart.draw()
+  }
+  return () => {
+    for (const chart of hidden) {
+      chart.stop()
+      chart.resize(0, 0)
+    }
+  }
+}
 export function destroyCharts(root) {
   if (globalThis.Chart) for (const div of root.querySelectorAll('div.chart')) destroyChart(div)
 }

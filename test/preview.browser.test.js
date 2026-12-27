@@ -133,6 +133,131 @@ try {
     assert.equal(await page.evaluate(() => Object.keys(Chart.instances).length), 0)
     await page.close()
   })
+  await test('export contains the latest edit and its finished charts', async () => {
+    const { page, exportHtml } = await open('= Old')
+    const main = html => page.evaluate(html => new DOMParser().parseFromString(html, 'text/html').querySelector('main').innerHTML, html)
+    const editAndExport = async text => {
+      await page.locator('#export-html:enabled').waitFor()
+      await page.evaluate(text => { window.show(text); document.getElementById('export-html').click() }, text)
+      await page.waitForFunction(() => window.exported)
+      return main(await page.evaluate(() => { const html = window.exported; window.exported = undefined; return html }))
+    }
+    assert.match(await editAndExport('= New'), /<h1>New<\/h1>/)
+    await page.evaluate(() => {
+      window.show('= Copied')
+      navigator.clipboard.writeText = async text => { window.exported = text }
+      document.getElementById('copy-html').click()
+    })
+    await page.waitForFunction(() => window.exported)
+    assert.match(await page.evaluate(() => { const html = window.exported; window.exported = undefined; return html }), /<h1>Copied<\/h1>/)
+
+    let release
+    const held = new Promise(resolve => { release = resolve })
+    await page.route('**/chart.umd.js', async route => { await held; await route.continue() })
+    const animated = fence('chart', chart('A').replace(',"options":{"animation":false}', ''))
+    await page.evaluate(text => window.show(text), animated)
+    await page.locator('#doc .chart').waitFor({ state: 'attached' })
+    await page.evaluate(text => { window.show('Other'); window.show(text); document.getElementById('export-html').click() }, animated)
+    await page.waitForTimeout(300)
+    assert.equal(await page.evaluate(() => window.exported), undefined)
+    release()
+    await page.waitForFunction(() => window.exported)
+    const early = await page.evaluate(() => { const html = window.exported; window.exported = undefined; return html })
+    await page.waitForTimeout(1500)
+    const image = html => html.match(/<img src="(data:image[^"]+)"/)?.[1]
+    assert.ok(image(early))
+    assert.equal(image(early), image(await exportHtml()))
+    await page.close()
+  })
+  await test('export draws the chart of a hidden tab and leaves a tooltip out', async () => {
+    const text = [':::: tabs', '::: tab "One"', fence('chart', chart('A')), ':::', '::: tab "Two"', fence('chart', chart('B').replace(',"options":{"animation":false}', ',"options":{"plugins":{"tooltip":{"enabled":false,"position":"center"}}}')), ':::', '::::', ''].join('\n')
+    const { page, exportHtml } = await open(text)
+    await page.waitForFunction(() => window.Chart && Object.keys(Chart.instances).length === 2)
+    const images = html => [...html.matchAll(/<img src="([^"]*)"/g)].map(match => match[1])
+    // The click comes from the page, so the pointer stays on the chart.
+    const exportTwice = async () => {
+      await page.evaluate(() => {
+        window.files = []
+        window.orca.files.saveAs = async ({ data }) => { window.files.push(data); return { status: 'saved' } }
+        for (let i = 0; i < 2; i++) document.getElementById('export-html').click()
+      })
+      await page.waitForFunction(() => window.files.length === 2, null, { timeout: 5000 })
+      return page.evaluate(() => window.files)
+    }
+    const clean = images(await exportHtml())
+    assert.equal(clean.length, 2)
+    for (const image of clean) assert.match(image, /^data:image\/png/)
+    const box = await page.locator('#doc canvas').first().boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.waitForFunction(() => Chart.getChart(document.querySelector('#doc canvas')).tooltip.opacity > 0)
+    const twice = await exportTwice()
+    for (const html of twice) assert.deepEqual(images(html), clean)
+    const second = page.locator('.tabs > input').nth(1)
+    await second.evaluate(input => { input.click() })
+    await page.waitForFunction(() => { const canvas = document.querySelectorAll('#doc canvas')[1]; return canvas.clientWidth > 0 && canvas.clientWidth === canvas.parentElement.clientWidth })
+    await page.close()
+  })
+  await test('export does not wait for a replaced document', async () => {
+    const { page, exportHtml } = await open('Start')
+    await page.route('**/chart.umd.js', () => {})
+    await page.evaluate(text => window.show(text), fence('chart', chart('A')))
+    await page.locator('#doc .chart').waitFor({ state: 'attached' })
+    await page.locator('#export-html').click()
+    await page.evaluate(() => window.show('= Plain'))
+    await page.waitForFunction(() => window.exported)
+    assert.match(await page.evaluate(() => { const html = window.exported; window.exported = undefined; return html }), /<h1>Plain<\/h1>/)
+    assert.match(await exportHtml(), /<h1>Plain<\/h1>/)
+    await page.close()
+  })
+  await test('export waits for the drawing of a document that a failed render leaves in place', async () => {
+    const { page } = await open('Start')
+    let release
+    const held = new Promise(resolve => { release = resolve })
+    await page.route('**/chart.umd.js', async route => { await held; await route.continue() })
+    await page.evaluate(text => window.show(text), fence('chart', chart('A')))
+    await page.locator('#doc .chart').waitFor({ state: 'attached' })
+    await page.evaluate(() => { window.carveOrca = { renderPreview() { throw new Error('broken') } }; window.show('= New') })
+    await page.locator('.preview-error').waitFor()
+    await page.locator('#export-html').click()
+    await page.waitForTimeout(200)
+    assert.equal(await page.evaluate(() => window.exported), undefined)
+    release()
+    await page.waitForFunction(() => window.exported)
+    assert.match(await page.evaluate(() => window.exported), /<img src="data:image/)
+    await page.close()
+  })
+  await test('export keeps a diagram node that shares the class of the empty hint', async () => {
+    const { page, exportHtml } = await open(fence('mermaid', 'graph LR', ' A[First]:::preview-empty --> B[Second]'))
+    await page.locator('.preview-mermaid svg').waitFor()
+    assert.match(await exportHtml(), /First/)
+    await page.close()
+  })
+  await test('a failed render does not survive an undo', async () => {
+    const { page, exportHtml } = await open('= Good')
+    await page.locator('#export-html:enabled').waitFor()
+    await page.evaluate(() => {
+      window.engine = window.carveOrca
+      window.carveOrca = { renderPreview() { throw new Error('broken') } }
+      window.show('= New')
+    })
+    await page.locator('.preview-error').waitFor()
+    await page.evaluate(() => { window.carveOrca = window.engine; window.show('= Good') })
+    assert.match(await exportHtml(), /<h1>Good<\/h1>/)
+    assert.equal(await page.locator('.preview-error').count(), 0)
+    await page.close()
+  })
+  await test('export keeps the hint for an empty document out', async () => {
+    const { page, exportHtml } = await open('')
+    await page.locator('.preview-empty').waitFor()
+    assert.match(await exportHtml(), /<main class="carve carve-doc"><\/main>/)
+    await page.evaluate(() => window.show(' \t\n'))
+    assert.match(await exportHtml(), /<main class="carve carve-doc"><\/main>/)
+    assert.equal(await page.locator('.preview-empty').count(), 1)
+    await page.evaluate(() => window.show('\u00a0'))
+    assert.match(await exportHtml(), /<main class="carve carve-doc"><p>&nbsp;<\/p><\/main>/)
+    assert.equal(await page.locator('.preview-empty').count(), 0)
+    await page.close()
+  })
   await test('math classes on document blocks leave them alone', async () => {
     const { page, problems } = await open([
       block('panel {.math .inline}', '= Title', '', '*bold*'),

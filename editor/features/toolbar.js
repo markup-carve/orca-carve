@@ -1,4 +1,5 @@
 import { copyText, feedback } from './copy.js'
+import { finishCharts } from './diagrams.js'
 import { headingId, reveal } from './markup.js'
 
 const exported = ['Exported', 'Export failed']
@@ -42,13 +43,20 @@ async function inlineCss(theme) {
   return pieces.join('\n')
 }
 const cssReady = Promise.all([inlineCss('light'), inlineCss('dark')]).catch(() => null)
-async function exportHtml(root) {
+async function exportHtml(root, settled) {
   const styles = await cssReady
   if (!styles) throw new Error('Styles could not be loaded')
-  return standaloneHtml(root, styles[document.documentElement.dataset.theme === 'dark' ? 1 : 0])
+  await settled()
+  const restoreCharts = finishCharts(root)
+  try {
+    return standaloneHtml(root, styles[document.documentElement.dataset.theme === 'dark' ? 1 : 0])
+  } finally {
+    restoreCharts()
+  }
 }
 function standaloneHtml(root, css) {
   const clone = root.cloneNode(true)
+  clone.querySelector(':scope > .preview-empty')?.remove()
   clone.querySelectorAll('.preview-heading-link,.preview-code-bar,.preview-find-match').forEach(el => {
     if (el.classList.contains('preview-find-match')) el.replaceWith(document.createTextNode(el.textContent))
     else el.remove()
@@ -74,7 +82,7 @@ function standaloneHtml(root, css) {
     .join(';')
   return `<!doctype html>\n<html lang="en" data-theme="${theme}" style="${tokens}"><head><meta charset="utf-8"><title>Carve document</title><style>${css.replace(/<\/style/gi, '<\\/style')}</style></head><body><main class="carve carve-doc">${clone.innerHTML}</main></body></html>`
 }
-export function setupToolbar(root, toolbar) {
+export function setupToolbar(root, toolbar, settled) {
   const outline = toolbar.querySelector('#outline')
   const toc = toolbar.querySelector('#outline-list')
   const exportButton = toolbar.querySelector('#export-html')
@@ -106,13 +114,13 @@ export function setupToolbar(root, toolbar) {
     if (!toc.childElementCount) toc.textContent = 'No headings'
   }
   copyButton.addEventListener('click', async () => {
-    try { feedback(copyButton, await copyText(await exportHtml(root))) }
+    try { feedback(copyButton, await copyText(await exportHtml(root, settled))) }
     catch { feedback(copyButton, false) }
   })
   exportButton.addEventListener('click', async () => {
     if (!orca.files?.saveAs) { feedback(exportButton, false, exported); return }
     try {
-      const result = await orca.files.saveAs({ suggestedName: 'document.html', mimeType: 'text/html', data: await exportHtml(root) })
+      const result = await orca.files.saveAs({ suggestedName: 'document.html', mimeType: 'text/html', data: await exportHtml(root, settled) })
       if (result.status === 'saved') feedback(exportButton, true, exported)
     } catch { feedback(exportButton, false, exported) }
   })
