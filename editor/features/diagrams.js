@@ -1,5 +1,5 @@
-let mermaidLoading
-let chartLoading
+import { loadScript } from './load.js'
+
 const mermaidCache = new Map()
 // Classes and data attributes can come from the document, so they never identify a diagram or hold its state.
 const mermaidStates = new WeakMap()
@@ -8,17 +8,11 @@ const chartSources = new WeakMap()
 const renderId = `carve-mermaid-${Math.random().toString(36).slice(2)}`
 let sequence = 0
 let mermaidQueue = Promise.resolve()
-function load(src) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = src
-    script.onload = resolve
-    script.onerror = () => reject(new Error(`Could not load ${src}`))
-    document.head.append(script)
-  })
-}
+// The image role and label a failed diagram gave up, for a later render that succeeds.
+const hiddenRoles = new WeakMap()
 function failure(node, source, error) {
   // The generated image role would hide the message from screen readers.
+  if (!hiddenRoles.has(node)) hiddenRoles.set(node, ['role', 'aria-label'].map(name => [name, node.getAttribute(name)]))
   node.removeAttribute('role')
   node.removeAttribute('aria-label')
   node.replaceChildren()
@@ -29,12 +23,15 @@ function failure(node, source, error) {
   message.textContent = `Diagram error: ${error?.message ?? error}`
   node.append(pre, message)
 }
+function recovered(node) {
+  for (const [name, value] of hiddenRoles.get(node) ?? []) if (value !== null) node.setAttribute(name, value)
+  hiddenRoles.delete(node)
+}
 async function drawMermaids(divs, theme) {
   for (const div of divs) mermaidStates.get(div).theme = theme
   const current = div => div.isConnected && mermaidStates.get(div).theme === theme
   try {
-    mermaidLoading ??= load('../vendor/mermaid/mermaid.min.js')
-    await mermaidLoading
+    await loadScript('../vendor/mermaid/mermaid.min.js')
   } catch (error) {
     for (const div of divs) if (current(div)) failure(div, mermaidStates.get(div).source, error)
     return
@@ -51,7 +48,7 @@ async function drawMermaids(divs, theme) {
       let svg = mermaidCache.get(key)
       if (!svg) {
         const task = mermaidQueue.catch(() => {}).then(async () => {
-          mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: theme === 'dark' ? 'dark' : 'default' })
+          mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: theme === 'dark' ? 'dark' : 'default' })
           return (await mermaid.render(`${renderId}-${++sequence}`, source)).svg
         })
         mermaidQueue = task
@@ -59,7 +56,10 @@ async function drawMermaids(divs, theme) {
         if (mermaidCache.size >= 64) mermaidCache.delete(mermaidCache.keys().next().value)
         mermaidCache.set(key, svg)
       }
-      if (current(div)) div.innerHTML = svg
+      if (current(div)) {
+        div.innerHTML = svg
+        recovered(div)
+      }
     } catch (error) { if (current(div)) failure(div, source, error) }
   }
 }
@@ -69,8 +69,7 @@ function destroyChart(div) {
 }
 async function drawCharts(divs, theme) {
   try {
-    chartLoading ??= load('../vendor/chart/chart.umd.js')
-    await chartLoading
+    await loadScript('../vendor/chart/chart.umd.js')
   } catch (error) {
     for (const div of divs) if (div.isConnected) failure(div, chartSources.get(div), error)
     return
@@ -89,6 +88,7 @@ async function drawCharts(divs, theme) {
       const canvas = document.createElement('canvas')
       div.replaceChildren(canvas)
       new Chart(canvas, config)
+      recovered(div)
     } catch (error) {
       destroyChart(div)
       failure(div, source, error)

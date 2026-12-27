@@ -1,16 +1,7 @@
 import { copyText, feedback, rawCode } from './copy.js'
+import { loadScript } from './load.js'
 
 const scripts = ['../vendor/hljs/highlight.min.js', '../vendor/hljs/carve.js', '../vendor/hljs/delimited.js']
-let loading
-function load() {
-  return loading ??= scripts.reduce((chain, src) => chain.then(() => new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = src
-    script.onload = resolve
-    script.onerror = () => reject(new Error(`Could not load ${src}`))
-    document.head.append(script)
-  })), Promise.resolve())
-}
 
 function language(code) {
   return [...code.classList].find(name => name.startsWith('language-'))?.slice(9) || 'text'
@@ -39,7 +30,7 @@ function restoreCallouts(code, raw, callouts) {
 export async function highlightBlocks(root) {
   const blocks = [...root.querySelectorAll('pre > code')].filter(code => !['mermaid', 'chart'].includes(language(code)))
   if (!blocks.length) return
-  try { await load() } catch { /* plain code remains readable */ }
+  try { for (const src of scripts) await loadScript(src) } catch { /* plain code remains readable */ }
   for (const code of blocks) {
     const pre = code.parentElement
     const raw = rawCode(code)

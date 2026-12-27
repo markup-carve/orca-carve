@@ -1,14 +1,6 @@
-let loading
+import { loadScript } from './load.js'
+
 const cache = new Map()
-function load() {
-  return loading ??= new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = '../vendor/katex/katex.min.js'
-    script.onload = resolve
-    script.onerror = reject
-    document.head.append(script)
-  })
-}
 function render(node, tex, display) {
   const key = `${display}:${tex}`
   let html = cache.get(key)
@@ -26,7 +18,7 @@ export async function renderMath(root) {
   const blocks = [...root.querySelectorAll('.math.display')].filter(node => isMath(node, '\\[', '\\]'))
   const inline = [...root.querySelectorAll('.math.inline')].filter(node => isMath(node, '\\(', '\\)'))
   if (!blocks.length && !inline.length) return
-  try { await load() } catch { return }
+  try { await loadScript('../vendor/katex/katex.min.js') } catch { return }
   for (const block of blocks) {
     const tex = block.textContent.replace(/^\\\[|\\\]$/g, '')
     try { render(block, tex, true) } catch { /* keep TeX */ }
