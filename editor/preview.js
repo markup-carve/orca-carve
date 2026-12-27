@@ -122,6 +122,7 @@ async function settled() {
   let awaited
   do {
     flush()
+    if (lastSource === undefined) throw new Error('The document could not be rendered')
     awaited = rendering
     await Promise.race([awaited, replacement.promise])
   } while (awaited !== rendering || pendingSource !== undefined)
