@@ -11,9 +11,13 @@ const docEl = document.getElementById('doc')
 const problemsEl = document.getElementById('problems')
 const problemsSummary = document.getElementById('problems-summary')
 const problemsList = document.getElementById('problems-list')
-const toolbar = setupToolbar(docEl, document.getElementById('toolbar'))
+const toolbar = setupToolbar(docEl, document.getElementById('toolbar'), settled)
 const find = setupFind(docEl, document.getElementById('find-bar'))
 let timer = 0
+let pendingSource
+let rendering = Promise.resolve()
+let replacement = signal()
+// Undefined until a render succeeds, and again after one fails.
 let lastSource
 let initialized = false
 let generation = 0
@@ -55,6 +59,7 @@ function showError(error) {
 }
 async function render(source) {
   if (source === lastSource) return
+  lastSource = undefined
   const current = ++generation
   let result
   try { result = carveOrca.renderPreview(source) } catch (error) { showError(error); return }
@@ -63,10 +68,16 @@ async function render(source) {
   destroyCharts(docEl)
   // Parsed outside the page, so a remote image never starts to load before its placeholder replaces it.
   const parsed = document.createElement('template')
-  parsed.innerHTML = source.trim() ? result.html : '<p class="preview-empty">Start typing Carve in Source to see the preview.</p>'
-  if (source.trim()) releaseReservedClasses(parsed.content)
+  // Carve treats only these characters as blank, so a no-break space is content.
+  const blank = /^\uFEFF?[ \t\r\n]*$/.test(source)
+  parsed.innerHTML = !blank ? result.html : '<p class="preview-empty">Start typing Carve in Source to see the preview.</p>'
+  if (!blank) releaseReservedClasses(parsed.content)
   replaceImages(parsed.content)
   docEl.replaceChildren(parsed.content)
+  // What the replaced document still draws no longer matters, also to an export that waits for it.
+  rendering = Promise.resolve()
+  replacement.fire()
+  replacement = signal()
   restoreTabs(docEl, tabs)
   lastSource = source
   headingLinks(docEl)
@@ -93,12 +104,34 @@ async function render(source) {
     find.refresh()
   }
 }
+function signal() {
+  let fire
+  const promise = new Promise(resolve => { fire = resolve })
+  return { promise, fire }
+}
+// A render that is still drawing stays part of the wait, because undoing back to its source starts no new one.
+function track(work) { rendering = Promise.allSettled([rendering, work]).then(() => {}) }
+function flush() {
+  clearTimeout(timer)
+  if (pendingSource === undefined) return
+  const source = pendingSource
+  pendingSource = undefined
+  track(render(source))
+}
+async function settled() {
+  let awaited
+  do {
+    flush()
+    awaited = rendering
+    await Promise.race([awaited, replacement.promise])
+  } while (awaited !== rendering || pendingSource !== undefined)
+}
 function schedule(documentState) {
   if (documentState?.content?.kind !== 'text') return
-  const source = documentState.content.text
+  pendingSource = documentState.content.text
   clearTimeout(timer)
-  if (!initialized) { initialized = true; render(source) }
-  else timer = setTimeout(() => render(source), 120)
+  if (!initialized) { initialized = true; flush() }
+  else timer = setTimeout(flush, 120)
 }
 
 // Browsers try the fragment as written before they decode it, and an id may contain a bare percent sign.
@@ -131,5 +164,10 @@ function labelRelativeLinks() {
   }
 }
 theme()
-orca.on('theme', async () => { await rethemeDiagrams(docEl, theme()); find.refresh() })
+orca.on('theme', async () => {
+  const drawing = rethemeDiagrams(docEl, theme())
+  track(drawing)
+  await drawing
+  find.refresh()
+})
 orca.document.onDidChange(schedule)

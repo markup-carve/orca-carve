@@ -115,6 +115,15 @@ export async function rethemeDiagrams(root, theme) {
   const charts = [...root.querySelectorAll('div.chart')].filter(div => chartSources.has(div))
   await Promise.all([mermaids.length && drawMermaids(mermaids, theme), charts.length && drawCharts(charts, theme)])
 }
+// A chart is blank when its opening animation starts, so an export jumps to the end of it.
+export function finishCharts(root) {
+  if (!globalThis.Chart) return
+  for (const canvas of root.querySelectorAll('div.chart canvas')) {
+    const chart = Chart.getChart(canvas)
+    chart?.stop()
+    chart?.update('none')
+  }
+}
 export function destroyCharts(root) {
   if (globalThis.Chart) for (const div of root.querySelectorAll('div.chart')) destroyChart(div)
 }
