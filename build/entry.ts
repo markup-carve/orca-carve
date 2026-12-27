@@ -29,14 +29,15 @@ const registered = registration(PREVIEW_EXTENSIONS, new Map(), true)
 export interface PreviewResult {
   html: string
   diagnostics: readonly { code?: string, message?: string, severity?: string }[]
+  suppressedDiagnostics: number
 }
 
 export function renderPreview(source: string): PreviewResult {
   const out = renderWithDiagnostics(source, {
     extensions: registered.extensions,
     renderers: registered.renderers,
-  }) as { html: string, diagnostics?: PreviewResult['diagnostics'] }
-  return { html: out.html, diagnostics: out.diagnostics ?? [] }
+  }) as { html: string, diagnostics?: PreviewResult['diagnostics'], suppressedDiagnostics?: number }
+  return { html: out.html, diagnostics: out.diagnostics ?? [], suppressedDiagnostics: out.suppressedDiagnostics ?? 0 }
 }
 
 export const version = { engine: VERSION, spec: SPEC_VERSION }

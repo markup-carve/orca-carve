@@ -30,7 +30,7 @@ function lineOf(bytes, offset) {
   for (let i = 0; i < Math.min(offset, bytes.length); i++) if (bytes[i] === 10) line++
   return line
 }
-function showProblems(source, diagnostics) {
+function showProblems(source, { diagnostics, suppressedDiagnostics }) {
   problemsList.replaceChildren()
   problemsEl.hidden = !diagnostics.length
   if (!diagnostics.length) return
@@ -43,7 +43,8 @@ function showProblems(source, diagnostics) {
     item.append(code, ` ${where}${diagnostic.message ?? ''}`)
     problemsList.append(item)
   }
-  problemsSummary.textContent = `${diagnostics.length} render ${diagnostics.length === 1 ? 'note' : 'notes'}`
+  const more = suppressedDiagnostics ? ` (${suppressedDiagnostics} more not listed)` : ''
+  problemsSummary.textContent = `${diagnostics.length} render ${diagnostics.length === 1 ? 'note' : 'notes'}${more}`
 }
 function showError(error) {
   docEl.querySelector('.preview-error')?.remove()
@@ -71,7 +72,7 @@ async function render(source) {
   headingLinks(docEl)
   labelRelativeLinks()
   toolbar.update()
-  showProblems(source, result.diagnostics)
+  showProblems(source, result)
   restorePosition(docEl, anchor)
   let userMoved = false
   const markMovement = () => { userMoved = true }

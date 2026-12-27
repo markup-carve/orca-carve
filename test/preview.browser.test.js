@@ -95,6 +95,13 @@ try {
     return { page, problems, requests, exportHtml, search }
   }
 
+  await test('render notes count the diagnostics the engine left out', async () => {
+    const { page } = await open('{{ ch.crv }}\n'.repeat(101))
+    assert.equal(await page.locator('#problems-summary').textContent(), '200 render notes (2 more not listed)')
+    await page.evaluate(() => window.show('{{ ch.crv }}'))
+    await page.getByText('2 render notes', { exact: true }).waitFor()
+    await page.close()
+  })
   await test('document classes and data attributes do not turn content into diagrams', async () => {
     const { page, problems } = await open([
       block('graph {.chart}', 'Kept text'),
