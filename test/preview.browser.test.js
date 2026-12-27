@@ -234,6 +234,40 @@ try {
     assert.equal(await page.locator('.preview-find-match').count(), 1)
     await page.close()
   })
+  await test('an edited tab selection applies unless the reader picked another tab', async () => {
+    const tabs = (selected, end = '') => [':::: tabs', ...['One', 'Two', 'Three'].flatMap(name =>
+      [`::: tab "${name}"${name === selected ? ' {selected}' : ''}`, `Text ${name}`, ':::']), '::::', '', end].join('\n')
+    const { page, exportHtml } = await open(tabs())
+    let edits = 0
+    const edit = async selected => {
+      const end = `Edit ${++edits}`
+      await page.evaluate(text => window.show(text), tabs(selected, end))
+      await page.getByText(end, { exact: true }).waitFor()
+      return page.locator('.tabs > input').evaluateAll(all => all.findIndex(input => input.checked))
+    }
+    const pick = index => page.locator('.tabs > input').nth(index).evaluate(input => { input.checked = true })
+    assert.equal(await edit('Two'), 1)
+    assert.match(await exportHtml(), /id="tabs-1-1" checked/)
+    await pick(2)
+    assert.equal(await edit('Two'), 2)
+    assert.equal(await edit('Two'), 2)
+    assert.equal(await edit('One'), 0)
+    await pick(1)
+    assert.equal(await edit('Three'), 2)
+    await page.close()
+  })
+  await test('internal links reach ids with a percent sign', async () => {
+    const { page } = await open('::: toc\n:::\n\n{id="100%"}\n= Hi\n\n{id="a b"}\n== Space\n\n[Go](#a%20b)\n')
+    const target = href => page.evaluate(href => {
+      let seen
+      Element.prototype.scrollIntoView = function () { seen = this.id }
+      document.querySelector(`#doc a[href="${href}"]`).click()
+      return seen
+    }, href)
+    assert.equal(await target('#100%'), '100%')
+    assert.equal(await target('#a%20b'), 'a b')
+    await page.close()
+  })
   await test('image placeholders keep the id and load nothing', async () => {
     const { page, requests } = await open('![Foo](https://example.com/a.png){#abc .wide}\n\n![Bar](b.png){srcset="https://example.com/b.png 1x"}\n')
     await page.locator('#abc.wide.preview-image-placeholder').waitFor()

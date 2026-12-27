@@ -44,10 +44,11 @@ function tabGroups(root) {
     return { inputs: radios(group), labels, key: group.id ? `#${group.id}` : [group.matches('.tabs'), ...labels].join('\n') }
   }).filter(group => group.inputs.length)
 }
+const authoredTab = inputs => inputs.findIndex(input => input.defaultChecked)
 export function selectedTabs(root) {
   return tabGroups(root).map(({ key, labels, inputs }) => {
-    const index = inputs.findIndex(input => input.checked)
-    return { key, index, label: uniqueIndex(labels, labels[index]) < 0 ? undefined : labels[index] }
+    const place = index => ({ index, label: uniqueIndex(labels, labels[index]) < 0 ? undefined : labels[index] })
+    return { key, chosen: place(inputs.findIndex(input => input.checked)), authored: place(authoredTab(inputs)) }
   })
 }
 export function restoreTabs(root, selected) {
@@ -55,9 +56,15 @@ export function restoreTabs(root, selected) {
   for (const { key, labels, inputs } of tabGroups(root)) {
     const at = left.findIndex(entry => entry.key === key)
     if (at < 0) continue
-    const [{ index, label }] = left.splice(at, 1)
-    const named = uniqueIndex(labels, label)
-    const input = inputs[named < 0 ? index : named]
+    const [{ chosen, authored }] = left.splice(at, 1)
+    const find = ({ index, label }) => {
+      const named = uniqueIndex(labels, label)
+      return named < 0 ? index : named
+    }
+    const current = authoredTab(inputs)
+    // The document's own selection applies until the reader picks another tab, and again once the document changes it.
+    if (chosen.index === authored.index || (current !== authored.index && current !== find(authored))) continue
+    const input = inputs[find(chosen)]
     if (input) input.checked = true
   }
 }
