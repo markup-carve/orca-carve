@@ -11,20 +11,20 @@ function restoreCallouts(code, raw, callouts) {
   const offsets = []
   let offset = 0
   for (const part of lines) { offsets.push(offset + part.length); offset += part.length + 1 }
-  for (const { line, node } of callouts.reverse()) {
-    let remaining = offsets[line]
-    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT)
-    while (walker.nextNode()) {
-      const text = walker.currentNode
-      if (remaining <= text.length) {
-        const range = document.createRange()
-        range.setStart(text, remaining)
-        range.insertNode(node)
-        break
-      }
-      remaining -= text.length
+  const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT)
+  const places = []
+  let text = walker.nextNode()
+  let start = 0
+  for (const { line, node } of callouts) {
+    while (text && offsets[line] > start + text.length) {
+      start += text.length
+      text = walker.nextNode()
     }
+    if (!text) break
+    places.push({ text, at: offsets[line] - start, node })
   }
+  // Going backwards keeps earlier positions valid. A Range per marker would stay live and slow every later insertion.
+  for (const { text, at, node } of places.reverse()) text.splitText(at).before(node)
 }
 
 export async function highlightBlocks(root) {
