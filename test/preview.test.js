@@ -55,6 +55,8 @@ test('registered extensions render without diagnostics', () => {
     assert.deepEqual([...result.diagnostics], [], source)
     assert.ok(result.html.includes(expected), `${expected} missing from ${result.html}`)
   }
+  assert.equal(render('{{ ch.crv }}\n').suppressedDiagnostics, 0)
+  assert.equal(render('{{ ch.crv }}\n'.repeat(101)).suppressedDiagnostics, 2)
   assert.ok(render('Costs $5 and $10 total.').html.includes('$5 and $10'))
 })
 
