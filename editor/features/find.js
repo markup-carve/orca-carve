@@ -27,6 +27,14 @@ function textRuns(root) {
   visit(root)
   return runs
 }
+// A line break in the source reads as a space, except in code. One between blocks belongs to no phrase.
+function runText(run) {
+  const text = run.map(node => node.data).join('')
+  if (!text.includes('\n') || run[0].parentElement.closest('pre')) return text
+  const start = text.search(/\S/)
+  const end = text.trimEnd().length
+  return text.replace(/\n/g, (line, at) => at > start && at < end ? ' ' : line)
+}
 export function setupFind(root, bar) {
   const input = bar.querySelector('input')
   const count = bar.querySelector('output')
@@ -42,7 +50,7 @@ export function setupFind(root, bar) {
     clear()
     if (!input.value) { count.textContent = '0 results'; return }
     for (const run of textRuns(root)) {
-      const ranges = matchRanges(run.map(node => node.data).join(''), input.value)
+      const ranges = matchRanges(runText(run), input.value)
       if (ranges.length) for (const marks of markRanges(run, ranges)) matches.push(marks)
     }
     if (!preserve) active = 0
