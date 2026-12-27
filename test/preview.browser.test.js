@@ -390,6 +390,71 @@ try {
     assert.deepEqual(await checked('#other'), [false, true])
     await page.close()
   })
+  await test('find matches text across formatting and highlighting but not across blocks', async () => {
+    const text = ['See *bold* text', '', 'The [answer]{.spoiler .spoiler-revealed} is here', '', '- *One*', '- Two', '', 'a $`x`$ b', '', fence('js', 'const x = 1', 'const xy = 2')].join('\n')
+    const { page, exportHtml, search } = await open(text)
+    await page.locator('pre .hljs-keyword').nth(1).waitFor()
+    await page.locator('.katex').waitFor()
+    const before = await page.locator('#doc').innerHTML()
+    const found = () => page.locator('.preview-find-match.active').evaluateAll(all => all.map(mark => mark.textContent))
+    assert.equal(await search('see bold t'), '1 of 1')
+    assert.deepEqual(await found(), ['See ', 'bold', ' t'])
+    assert.equal(await search('bold'), '1 of 1')
+    assert.equal(await search('const x'), '1 of 2')
+    await page.keyboard.press('Enter')
+    assert.equal(await page.locator('#find-bar output').textContent(), '2 of 2')
+    assert.equal((await found()).join(''), 'const x')
+    assert.match(await exportHtml(), /<strong>bold<\/strong>/)
+    assert.equal(await search('OneTwo'), '0 results')
+    assert.equal(await search('the answer is'), '1 of 1')
+    await page.locator('#find-input').fill('')
+    assert.equal(await page.locator('#doc').innerHTML(), before)
+    await page.close()
+  })
+  await test('find moves no text and keeps footnote numbers apart', async () => {
+    const { page, search } = await open('Page 12[^p] shows *some* text.\n\n[^p]: Note.\n')
+    const width = () => page.evaluate(() => { const range = document.createRange(); range.selectNodeContents(document.querySelector('#doc p')); return range.getBoundingClientRect().width })
+    const before = await width()
+    assert.equal(await search('page 121'), '0 results')
+    assert.equal(await search('shows some text'), '1 of 1')
+    assert.ok(Math.abs(await width() - before) < 1)
+    // A hit keeps the colors that the theme gives every mark.
+    const [hit, plain] = await page.evaluate(() => {
+      const mark = document.querySelector('#doc').appendChild(document.createElement('mark'))
+      return [document.querySelector('.preview-find-match'), mark].map(node => { const { color, backgroundColor } = getComputedStyle(node); return { color, backgroundColor } })
+    })
+    assert.deepEqual(hit, plain)
+    await page.close()
+  })
+  await test('find keeps callout badges apart from the code', async () => {
+    const { page, search } = await open(`${fence('js', 'const x = 2 <1>')}\n<1> Step\n`)
+    await page.locator('pre .hljs-keyword').waitFor()
+    assert.equal(await page.locator('pre .callout').count(), 1)
+    assert.equal(await search('21'), '0 results')
+    assert.equal(await search('x = 2'), '1 of 1')
+    await page.close()
+  })
+  await test('callout markers return to their lines in one pass over the code', async () => {
+    const { page } = await open('Start')
+    const visits = async count => {
+      const code = Array.from({ length: count }, (_, i) => `const myVar${i} = ${i} <${i + 1}>`)
+      const steps = code.map((_, i) => `<${i + 1}> Step ${i}`)
+      await page.evaluate(text => {
+        const next = window.nextNode ??= TreeWalker.prototype.nextNode
+        window.visits = 0
+        TreeWalker.prototype.nextNode = function () { window.visits++; return next.call(this) }
+        window.show(text)
+      }, `${fence('js', 'let first', ...code, '', 'let last <1>')}\n${steps.join('\n')}\n`)
+      await page.waitForFunction(count => document.querySelectorAll('#doc .preview-code pre .callout').length === count + 1, count)
+      const lines = await page.locator('#doc pre code').evaluate(node => node.textContent.split('\n'))
+      assert.equal(lines[count], `const myVar${count - 1} = ${count - 1}${count}`)
+      assert.equal(lines[count + 2], 'let last1')
+      return page.evaluate(() => window.visits)
+    }
+    const small = await visits(50)
+    assert.ok(await visits(200) < small * 6)
+    await page.close()
+  })
   await test('find follows a diagram that a theme change redraws', async () => {
     const { page, search } = await open(fence('chart', '{}'))
     await page.locator('.preview-diagram-error').waitFor({ timeout: 15000 })
