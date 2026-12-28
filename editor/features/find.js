@@ -94,7 +94,10 @@ export function setupFind(root, bar) {
   function focusMatch(scroll = true) {
     matches.forEach((marks, i) => { for (const mark of marks) mark.classList.toggle('active', i === active) })
     count.textContent = matches.length ? `${active + 1} of ${matches.length}` : '0 results'
-    if (!scroll || !matches[active]) return
+    if (!matches[active]) return
+    const rtl = matches[active].length > 1 && getComputedStyle(matches[active][0]).direction === 'rtl'
+    for (const mark of matches[active]) mark.classList.toggle('rtl', rtl)
+    if (!scroll) return
     reveal(matches[active][0])
     matches[active][0].scrollIntoView({ behavior: 'smooth', block: 'center' })
   }

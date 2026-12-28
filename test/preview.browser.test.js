@@ -464,6 +464,10 @@ try {
     assert.ok(Math.abs(await right() - before) < 0.1)
     assert.equal(await search('here'), '1 of 1')
     assert.deepEqual(await edges(), ['2 2 2 2'])
+    await page.evaluate(() => window.show('{dir=rtl}\nאב *גד* הו'))
+    await page.locator('#doc p[dir=rtl]').waitFor()
+    assert.equal(await search('אב גד הו'), '1 of 1')
+    assert.deepEqual(await edges(), ['2 2 2 0', '2 0 2 0', '2 0 2 2'])
     await page.close()
   })
   await test('a hit across padded formatting has no gaps and moves no text at any zoom', async () => {

@@ -100,8 +100,10 @@ body > #find-bar input { width: 12rem; max-width: 35vw; background: var(--orca-b
 .preview-find-match.part:not(.first) { border-start-start-radius: 0; border-end-start-radius: 0; }
 .preview-find-match.part:not(.last) { border-start-end-radius: 0; border-end-end-radius: 0; }
 .preview-find-match.part.active { outline: 0; box-shadow: 0 -2px #a34a00, 0 2px #a34a00; }
-.preview-find-match.part.active.first { box-shadow: -2px -2px #a34a00, -2px 2px #a34a00, 0 -2px #a34a00, 0 2px #a34a00; }
-.preview-find-match.part.active.last { box-shadow: 2px -2px #a34a00, 2px 2px #a34a00, 0 -2px #a34a00, 0 2px #a34a00; }
+/* Shadows know no text direction, so find.js marks right-to-left hits. */
+.preview-find-match.part.rtl { --find-start: 2px; }
+.preview-find-match.part.active.first { box-shadow: var(--find-start, -2px) -2px #a34a00, var(--find-start, -2px) 2px #a34a00, 0 -2px #a34a00, 0 2px #a34a00; }
+.preview-find-match.part.active.last { box-shadow: calc(-1 * var(--find-start, -2px)) -2px #a34a00, calc(-1 * var(--find-start, -2px)) 2px #a34a00, 0 -2px #a34a00, 0 2px #a34a00; }
 @media (forced-colors: active) { .preview-find-match.part.active { outline: 2px solid; } }
 /* carve.css pads these inline elements. A part that continues past such an edge covers the padding, so no gap opens. */
 .carve :is(:not(pre) > code, .critic-comment) > .preview-find-match { --find-pad: .35em; }
