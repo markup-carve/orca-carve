@@ -27,6 +27,14 @@ function textRuns(root) {
   visit(root)
   return runs
 }
+// A line break in the source reads as a space, except in code. One between blocks belongs to no phrase.
+function runText(run) {
+  const text = run.map(node => node.data).join('')
+  if (!text.includes('\n') || run[0].parentElement.closest('pre')) return text
+  const start = text.search(/\S/)
+  const end = text.trimEnd().length
+  return text.replace(/\n/g, (line, at) => at > start && at < end ? ' ' : line)
+}
 export function setupFind(root, bar) {
   const input = bar.querySelector('input')
   const count = bar.querySelector('output')
@@ -42,7 +50,7 @@ export function setupFind(root, bar) {
     clear()
     if (!input.value) { count.textContent = '0 results'; return }
     for (const run of textRuns(root)) {
-      const ranges = matchRanges(run.map(node => node.data).join(''), input.value)
+      const ranges = matchRanges(runText(run), input.value)
       if (ranges.length) for (const marks of markRanges(run, ranges)) matches.push(marks)
     }
     if (!preserve) active = 0
@@ -75,12 +83,21 @@ export function setupFind(root, bar) {
       }
       offset = end
     }
+    for (const marks of found) {
+      if (marks.length < 2) continue
+      for (const mark of marks) mark.classList.add('part')
+      marks[0].classList.add('first')
+      marks.at(-1).classList.add('last')
+    }
     return found
   }
   function focusMatch(scroll = true) {
     matches.forEach((marks, i) => { for (const mark of marks) mark.classList.toggle('active', i === active) })
     count.textContent = matches.length ? `${active + 1} of ${matches.length}` : '0 results'
-    if (!scroll || !matches[active]) return
+    if (!matches[active]) return
+    const rtl = matches[active].length > 1 && getComputedStyle(matches[active][0]).direction === 'rtl'
+    for (const mark of matches[active]) mark.classList.toggle('rtl', rtl)
+    if (!scroll) return
     reveal(matches[active][0])
     matches[active][0].scrollIntoView({ behavior: 'smooth', block: 'center' })
   }

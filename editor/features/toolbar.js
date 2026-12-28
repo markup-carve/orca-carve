@@ -23,7 +23,9 @@ async function inlineCss(theme) {
   const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].filter(link => link.id !== `hljs-${theme === 'dark' ? 'light' : 'dark'}`)
   const pieces = await Promise.all(sheets.map(async link => {
     const url = new URL(link.getAttribute('href'), document.baseURI)
-    let css = await (await fetch(url)).text()
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`${response.status} for ${url}`)
+    let css = await response.text()
     css = css.replace(/,url\(fonts\/[^)]*\) format\("(?:woff|truetype)"\)/g, '')
     const refs = [...css.matchAll(/url\(([^)]+)\)/g)]
     for (const [, ref] of refs) {
@@ -42,9 +44,13 @@ async function inlineCss(theme) {
   }))
   return pieces.join('\n')
 }
-const cssReady = Promise.all([inlineCss('light'), inlineCss('dark')]).catch(() => null)
-async function exportHtml(root, settled) {
-  const styles = await cssReady
+let css
+// A failed load is forgotten, so the next export tries again.
+function loadCss() {
+  return css ??= Promise.all([inlineCss('light'), inlineCss('dark')]).catch(() => { css = undefined })
+}
+async function exportHtml(root, settled, loadStyles) {
+  const styles = await loadStyles()
   if (!styles) throw new Error('Styles could not be loaded')
   await settled()
   const restoreCharts = finishCharts(root)
@@ -89,14 +95,15 @@ export function setupToolbar(root, toolbar, settled) {
   const copyButton = toolbar.querySelector('#copy-html')
   exportButton.disabled = true
   copyButton.disabled = true
-  cssReady.then(styles => {
-    exportButton.disabled = !styles
-    copyButton.disabled = !styles
-    if (!styles) {
-      exportButton.title = 'Styles could not be loaded'
-      copyButton.title = 'Styles could not be loaded'
+  async function loadStyles() {
+    const styles = await loadCss()
+    for (const button of [exportButton, copyButton]) {
+      button.disabled = false
+      button.title = styles ? '' : 'Styles could not be loaded'
     }
-  })
+    return styles
+  }
+  loadStyles()
   function update() {
     toc.replaceChildren()
     for (const heading of root.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
@@ -114,13 +121,13 @@ export function setupToolbar(root, toolbar, settled) {
     if (!toc.childElementCount) toc.textContent = 'No headings'
   }
   copyButton.addEventListener('click', async () => {
-    try { feedback(copyButton, await copyText(await exportHtml(root, settled))) }
+    try { feedback(copyButton, await copyText(await exportHtml(root, settled, loadStyles))) }
     catch { feedback(copyButton, false) }
   })
   exportButton.addEventListener('click', async () => {
     if (!orca.files?.saveAs) { feedback(exportButton, false, exported); return }
     try {
-      const result = await orca.files.saveAs({ suggestedName: 'document.html', mimeType: 'text/html', data: await exportHtml(root, settled) })
+      const result = await orca.files.saveAs({ suggestedName: 'document.html', mimeType: 'text/html', data: await exportHtml(root, settled, loadStyles) })
       if (result.status === 'saved') feedback(exportButton, true, exported)
     } catch { feedback(exportButton, false, exported) }
   })
