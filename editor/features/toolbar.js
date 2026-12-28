@@ -23,7 +23,9 @@ async function inlineCss(theme) {
   const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].filter(link => link.id !== `hljs-${theme === 'dark' ? 'light' : 'dark'}`)
   const pieces = await Promise.all(sheets.map(async link => {
     const url = new URL(link.getAttribute('href'), document.baseURI)
-    let css = await (await fetch(url)).text()
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`${response.status} for ${url}`)
+    let css = await response.text()
     css = css.replace(/,url\(fonts\/[^)]*\) format\("(?:woff|truetype)"\)/g, '')
     const refs = [...css.matchAll(/url\(([^)]+)\)/g)]
     for (const [, ref] of refs) {

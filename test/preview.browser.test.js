@@ -253,6 +253,12 @@ try {
     await page.getByText('Export failed').waitFor()
     assert.equal(await page.evaluate(() => window.exported), undefined)
     await page.unroute('**/*.css')
+    await page.route('**/preview.css', route => route.fulfill({ status: 503, body: 'Unavailable' }))
+    await failed.click()
+    await page.waitForTimeout(200)
+    assert.equal(await failed.count(), 1)
+    assert.equal(await page.evaluate(() => window.exported), undefined)
+    await page.unroute('**/preview.css')
     const html = await exportHtml()
     assert.match(html, /<h1>Title<\/h1>/)
     assert.match(html, /\.carve-doc \{/)
@@ -445,7 +451,9 @@ try {
     const before = await right()
     const edges = () => page.locator('.preview-find-match.active').evaluateAll(all => all.map(mark => {
       const style = getComputedStyle(mark)
-      return ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(style[`border${side}Width`]) || (style.outlineStyle === 'none' ? 0 : 2)).join(' ')
+      if (style.outlineStyle !== 'none') return '2 2 2 2'
+      const shadows = [...style.boxShadow.matchAll(/(-?\d+)px (-?\d+)px 0px 0px/g)].map(([, x, y]) => [Number(x), Number(y)])
+      return [shadows.some(([, y]) => y < 0), shadows.some(([x]) => x > 0), shadows.some(([, y]) => y > 0), shadows.some(([x]) => x < 0)].map(edge => edge ? 2 : 0).join(' ')
     }))
     const gaps = () => page.locator('.preview-find-match.active').evaluateAll(all => all.slice(1).map((mark, i) => Math.abs(mark.getBoundingClientRect().left - all[i].getBoundingClientRect().right)))
     assert.equal(await search('see bold t'), '1 of 1')
@@ -456,6 +464,23 @@ try {
     assert.ok(Math.abs(await right() - before) < 0.1)
     assert.equal(await search('here'), '1 of 1')
     assert.deepEqual(await edges(), ['2 2 2 2'])
+    await page.close()
+  })
+  await test('a hit across padded formatting has no gaps and moves no text at any zoom', async () => {
+    const { page, search } = await open('See {=marked=} text, {=one *two* three=} and {#a note#} here.\n')
+    const session = await page.context().newCDPSession(page)
+    const width = () => page.evaluate(() => { const range = document.createRange(); range.selectNodeContents(document.querySelector('#doc p')); return range.getBoundingClientRect().right })
+    for (const deviceScaleFactor of [1, 1.25, 0.9]) {
+      await session.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor, mobile: false })
+      await search('')
+      const before = await width()
+      for (const needle of ['see marked text', 'text, one two three and', 'and a note here']) {
+        assert.equal(await search(needle), '1 of 1', needle)
+        const gaps = await page.locator('.preview-find-match.active').evaluateAll(all => all.slice(1).map((mark, i) => Math.abs(mark.getBoundingClientRect().left - all[i].getBoundingClientRect().right)))
+        assert.ok(gaps.length > 1 && gaps.every(gap => gap < 0.1), `${needle} at ${deviceScaleFactor}: gaps of ${gaps} px`)
+        assert.ok(Math.abs(await width() - before) < 0.1, `${needle} at ${deviceScaleFactor}`)
+      }
+    }
     await page.close()
   })
   await test('find reads a line break in the source as a space outside code', async () => {
