@@ -571,11 +571,47 @@ try {
     assert.equal(await target('#a%20b'), 'a b')
     await page.close()
   })
+  await test('export keeps diagram nodes that share a class with preview markup', async () => {
+    const { page, exportHtml } = await open(fence('mermaid', 'graph LR', ' A[First]:::preview-image-placeholder --> B[Second]:::preview-unavailable-link'))
+    await page.locator('.preview-mermaid svg').waitFor({ timeout: 15000 })
+    const html = await exportHtml()
+    assert.match(html.slice(html.indexOf('<body>')), /First[^]*Second/)
+    assert.doesNotMatch(html, /title="undefined"/)
+    await page.close()
+  })
+  await test('the outline leaves footnote numbers out', async () => {
+    const { page } = await open('= Title[^a]\n\n[^a]: Note\n')
+    assert.equal(await page.locator('.preview-outline-item').textContent(), 'Title')
+    await page.evaluate(() => window.show('= [^a]\n\n[^a]: Note\n'))
+    await page.waitForFunction(() => document.querySelector('.preview-outline-item')?.textContent === '1')
+    await page.close()
+  })
   await test('image placeholders keep the id and load nothing', async () => {
     const { page, requests } = await open('![Foo](https://example.com/a.png){#abc .wide}\n\n![Bar](b.png){srcset="https://example.com/b.png 1x"}\n')
     await page.locator('#abc.wide.preview-image-placeholder').waitFor()
     await page.waitForTimeout(300)
     assert.deepEqual(requests, [])
+    await page.close()
+  })
+  await test('export keeps images and relative links as the document wrote them', async () => {
+    const { page, problems, requests, exportHtml, search } = await open([
+      '![Local](img/a.png "Img title"){#pic .wide}', '![Remote](https://example.com/a.png)', '[![In link](b.png)](c.md)',
+      '[Titled](b.md "My title") [Plain](c.md){.mine} [Web](https://example.com "T")', '```js\nconst a = 1\n```\n',
+    ].join('\n\n'))
+    await page.locator('.preview-code').waitFor()
+    assert.equal(await search('Local'), '1 of 1')
+    const html = await exportHtml()
+    const body = html.slice(html.indexOf('<body>'))
+    assert.match(body, /<img(?=[^>]* src="img\/a\.png")(?=[^>]* alt="Local")(?=[^>]* title="Img title")(?=[^>]* id="pic")(?=[^>]* class="wide")[^>]*>/)
+    assert.match(body, /<img(?=[^>]* src="https:\/\/example\.com\/a\.png")[^>]*>/)
+    assert.match(body, /<a href="c\.md"><img [^>]*><\/a>/)
+    assert.match(body, /<a href="b\.md" title="My title">/)
+    assert.match(body, /<a href="c\.md" class="mine">/)
+    assert.match(body, /<a href="https:\/\/example\.com" title="T">/)
+    assert.doesNotMatch(body, /preview-image-placeholder|preview-unavailable-link|data-raw-code|from the preview|in the preview/)
+    assert.equal(await page.locator('.preview-image-placeholder').count(), 3)
+    assert.deepEqual(requests, [])
+    assert.deepEqual(problems, [])
     await page.close()
   })
 } finally {

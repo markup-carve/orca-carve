@@ -2,6 +2,7 @@ import { highlightBlocks } from './features/highlight.js'
 import { renderMath } from './features/math.js'
 import { renderDiagrams, rethemeDiagrams, destroyCharts } from './features/diagrams.js'
 import { replaceImages } from './features/images.js'
+import { isExternal, labelRelativeLinks } from './features/links.js'
 import { anchorPosition, restorePosition } from './features/scroll.js'
 import { headingLinks, setupToolbar } from './features/toolbar.js'
 import { setupFind } from './features/find.js'
@@ -81,7 +82,7 @@ async function render(source) {
   restoreTabs(docEl, tabs)
   lastSource = source
   headingLinks(docEl)
-  labelRelativeLinks()
+  labelRelativeLinks(docEl)
   toolbar.update()
   showProblems(source, result)
   restorePosition(docEl, anchor)
@@ -151,19 +152,10 @@ docEl.addEventListener('click', event => {
     if (!target) return
     reveal(target)
     target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  } else if (/^(https?:|mailto:)/i.test(href)) {
+  } else if (isExternal(href)) {
     orca.shell?.openExternal?.(href).catch(() => {})
   }
 })
-function labelRelativeLinks() {
-  for (const link of docEl.querySelectorAll('a[href]')) {
-    const href = link.getAttribute('href') || ''
-    if (!href.startsWith('#') && !/^(https?:|mailto:)/i.test(href)) {
-      link.title = 'This file cannot be opened from the preview'
-      link.classList.add('preview-unavailable-link')
-    }
-  }
-}
 theme()
 orca.on('theme', async () => {
   const drawing = rethemeDiagrams(docEl, theme())
