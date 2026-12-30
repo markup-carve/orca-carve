@@ -571,9 +571,19 @@ try {
     assert.equal(await target('#a%20b'), 'a b')
     await page.close()
   })
+  await test('export keeps diagram nodes that share a class with preview markup', async () => {
+    const { page, exportHtml } = await open(fence('mermaid', 'graph LR', ' A[First]:::preview-image-placeholder --> B[Second]:::preview-unavailable-link'))
+    await page.locator('.preview-mermaid svg').waitFor({ timeout: 15000 })
+    const html = await exportHtml()
+    assert.match(html.slice(html.indexOf('<body>')), /First[^]*Second/)
+    assert.doesNotMatch(html, /title="undefined"/)
+    await page.close()
+  })
   await test('the outline leaves footnote numbers out', async () => {
     const { page } = await open('= Title[^a]\n\n[^a]: Note\n')
     assert.equal(await page.locator('.preview-outline-item').textContent(), 'Title')
+    await page.evaluate(() => window.show('= [^a]\n\n[^a]: Note\n'))
+    await page.waitForFunction(() => document.querySelector('.preview-outline-item')?.textContent === '1')
     await page.close()
   })
   await test('image placeholders keep the id and load nothing', async () => {

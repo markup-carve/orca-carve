@@ -12,6 +12,7 @@ export function labelRelativeLinks(root) {
 }
 // Gives a copy of a labeled link the title and classes the document wrote.
 export function unlabelLink(copy, link) {
+  if (!authoredTitles.has(link)) return
   const title = authoredTitles.get(link)
   if (title === null) copy.removeAttribute('title')
   else copy.setAttribute('title', title)

@@ -1,6 +1,6 @@
 import { copyText, feedback } from './copy.js'
 import { finishCharts } from './diagrams.js'
-import { originalImage } from './images.js'
+import { restoreImage } from './images.js'
 import { unlabelLink } from './links.js'
 import { headingId, reveal } from './markup.js'
 
@@ -69,7 +69,7 @@ function standaloneHtml(root, css) {
     const originals = [...root.querySelectorAll(selector)]
     for (const [i, copy] of [...clone.querySelectorAll(selector)].entries()) change(copy, originals[i])
   }
-  eachPair('.preview-image-placeholder', (copy, box) => copy.replaceWith(originalImage(box).cloneNode()))
+  eachPair('.preview-image-placeholder', restoreImage)
   eachPair('.preview-unavailable-link', unlabelLink)
   for (const code of clone.querySelectorAll('.preview-code > pre > code')) code.removeAttribute('data-raw-code')
   clone.querySelector(':scope > .preview-empty')?.remove()
@@ -124,7 +124,7 @@ export function setupToolbar(root, toolbar, settled) {
       item.style.paddingLeft = `${(Number(heading.tagName.slice(1)) - 1) * 0.75 + 0.5}rem`
       const label = heading.cloneNode(true)
       for (const extra of label.querySelectorAll('.preview-heading-link, [role="doc-noteref"]')) extra.remove()
-      item.textContent = label.textContent.trim()
+      item.textContent = label.textContent.trim() || heading.textContent.replace(/#$/, '').trim()
       item.addEventListener('click', () => { reveal(heading); heading.scrollIntoView({ behavior: 'smooth' }); outline.open = false })
       toc.append(item)
     }

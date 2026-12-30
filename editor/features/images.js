@@ -4,7 +4,10 @@ export function imageReason(src) {
   return 'Relative images are unavailable in the preview'
 }
 const replaced = new WeakMap()
-export const originalImage = box => replaced.get(box)
+// Puts the document's image back into a copy of its placeholder. A diagram node may carry the same class.
+export function restoreImage(copy, box) {
+  if (replaced.has(box)) copy.replaceWith(replaced.get(box).cloneNode())
+}
 export function replaceImages(root) {
   for (const image of root.querySelectorAll('img')) {
     const src = image.getAttribute('src') ?? ''
