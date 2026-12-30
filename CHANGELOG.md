@@ -4,6 +4,26 @@ All notable changes to Carve Preview for Orca are recorded here. This project fo
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-31
+
+Exported HTML now holds the finished document with its images and links, and find matches text across formatting and line breaks.
+
+### Fixes
+
+- Copy HTML and Export HTML include the latest edit and finished charts, and keep images and relative links as you wrote them. They fail while the preview shows a render error, and try again after a failed style load (#16, #17, #20, #21).
+- Find matches phrases that are partly formatted or run over a line break in the source, and draws each hit as one box (#18, #20).
+- Mermaid 11.17.2 and KaTeX 0.18.11 fix published security advisories, among them diagrams that never finish drawing (#21).
+- An invalid Mermaid diagram leaves no error graphic behind. A library that failed to load is loaded again by the next render (#15).
+- `{selected}` on a tab applies in an open preview, and links reach ids with a percent sign (#13).
+- Code blocks with many callout markers no longer freeze the preview (#18).
+- The outline leaves out footnote numbers (#21).
+
+### Improvements
+
+- The render notes say how many more notes are not listed (#14).
+
+**Full Changelog**: https://github.com/markup-carve/orca-carve/compare/v0.2.2...v0.2.3
+
 ## [0.2.2] - 2026-12-27
 
 Agents that Orca launches can now lint, format and convert Carve, and the preview follows Carve 0.2.3.
