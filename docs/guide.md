@@ -15,13 +15,13 @@ The preview follows Orca's dark or light theme.
 
 Code fences show a language label and a **Copy** button. JavaScript, PHP, Carve, CSV, TSV, and other languages supported by the bundled highlighter receive syntax coloring. Inline and display math use KaTeX. Mermaid and chart fences render diagrams and Chart.js charts. The diagram libraries load when a document uses them.
 
-The renderer also supports tables, code groups, callouts, tabs, details, admonitions, task lists, footnotes, glossary entries, and table of contents directives. Open the outline with the menu button at the top right. Heading link buttons copy an in-page link. Internal links scroll to their target. **Copy HTML** copies a standalone document; **Export HTML** saves one through Orca's desktop save dialog. Both include the latest edit and wait until its diagrams are drawn. They fail while the preview shows a render error.
+The renderer also supports tables, code groups, callouts, tabs, details, admonitions, task lists, footnotes, glossary entries, and table of contents directives. Open the outline with the menu button at the top right. Heading link buttons copy an in-page link. Internal links scroll to their target. **Copy HTML** copies a standalone document; **Export HTML** saves one through Orca's desktop save dialog. Both include the latest edit and wait until its diagrams are drawn. They fail while the preview shows a render error. Images and relative links leave the preview as you wrote them, so a relative path resolves from the folder where you save the file.
 
 ## Agent tools
 
 The plugin offers the [Carve MCP server](https://github.com/markup-carve/carve-mcp) to the agents Orca launches. Agents can use it to lint, format, render, import and upgrade Carve source. Find it as **carve** in **Settings → MCP servers** under **From plugins**, and choose which agents and workspaces use it.
 
-Orca starts the server with `npx`, so the host needs Node.js 20 or newer. The first start downloads the newest 0.2 release of `@markup-carve/carve-mcp` from npm. The server is a separate process outside the preview sandbox. The plugin configures no file roots for it, so agents pass Carve source as text.
+Orca starts the server with `npx`, so the host needs Node.js 20.19 or newer. The first start downloads the newest 0.2 release of `@markup-carve/carve-mcp` from npm. The server is a separate process outside the preview sandbox. The plugin configures no file roots for it, so agents pass Carve source as text.
 
 ## Keyboard shortcuts
 

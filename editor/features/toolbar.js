@@ -1,5 +1,7 @@
 import { copyText, feedback } from './copy.js'
 import { finishCharts } from './diagrams.js'
+import { originalImage } from './images.js'
+import { unlabelLink } from './links.js'
 import { headingId, reveal } from './markup.js'
 
 const exported = ['Exported', 'Export failed']
@@ -61,7 +63,15 @@ async function exportHtml(root, settled, loadStyles) {
   }
 }
 function standaloneHtml(root, css) {
-  const clone = root.cloneNode(true)
+  // Copied into a document without a page, so putting an image back does not load it.
+  const clone = document.implementation.createHTMLDocument('').importNode(root, true)
+  const eachPair = (selector, change) => {
+    const originals = [...root.querySelectorAll(selector)]
+    for (const [i, copy] of [...clone.querySelectorAll(selector)].entries()) change(copy, originals[i])
+  }
+  eachPair('.preview-image-placeholder', (copy, box) => copy.replaceWith(originalImage(box).cloneNode()))
+  eachPair('.preview-unavailable-link', unlabelLink)
+  for (const code of clone.querySelectorAll('.preview-code > pre > code')) code.removeAttribute('data-raw-code')
   clone.querySelector(':scope > .preview-empty')?.remove()
   clone.querySelectorAll('.preview-heading-link,.preview-code-bar,.preview-find-match').forEach(el => {
     if (el.classList.contains('preview-find-match')) el.replaceWith(document.createTextNode(el.textContent))
@@ -113,7 +123,7 @@ export function setupToolbar(root, toolbar, settled) {
       item.className = 'preview-outline-item'
       item.style.paddingLeft = `${(Number(heading.tagName.slice(1)) - 1) * 0.75 + 0.5}rem`
       const label = heading.cloneNode(true)
-      label.querySelector('.preview-heading-link')?.remove()
+      for (const extra of label.querySelectorAll('.preview-heading-link, [role="doc-noteref"]')) extra.remove()
       item.textContent = label.textContent.trim()
       item.addEventListener('click', () => { reveal(heading); heading.scrollIntoView({ behavior: 'smooth' }); outline.open = false })
       toc.append(item)

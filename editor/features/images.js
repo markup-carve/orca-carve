@@ -3,6 +3,8 @@ export function imageReason(src) {
   if (/^(?:https?:)?\/\//i.test(src)) return 'Remote images are not loaded in the preview'
   return 'Relative images are unavailable in the preview'
 }
+const replaced = new WeakMap()
+export const originalImage = box => replaced.get(box)
 export function replaceImages(root) {
   for (const image of root.querySelectorAll('img')) {
     const src = image.getAttribute('src') ?? ''
@@ -21,5 +23,6 @@ export function replaceImages(root) {
     note.textContent = reason
     box.append(label, path, note)
     image.replaceWith(box)
+    replaced.set(box, image)
   }
 }
