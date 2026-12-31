@@ -42,6 +42,7 @@ test('registered extensions render without diagnostics', () => {
   const examples = [
     ['```mermaid\ngraph TD\n A-->B\n```', 'class="mermaid"'],
     ['```chart\n{"type":"bar","data":{"labels":["A"],"datasets":[{"data":[1]}]}}\n```', 'class="chart"'],
+    ['{chart=bar}\n|= Quarter |= North |\n| Q1 | 120 |', '<figure class="chart-figure">'],
     ['```math\nx^2\n```', 'class="math display"'],
     ['Inline $`x^2` and $5 in prose.', 'class="math inline"'],
     ['::: details "More"\nText.\n:::', '<details>'],

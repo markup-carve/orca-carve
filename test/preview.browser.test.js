@@ -197,6 +197,18 @@ try {
     await page.waitForFunction(() => { const canvas = document.querySelectorAll('#doc canvas')[1]; return canvas.clientWidth > 0 && canvas.clientWidth === canvas.parentElement.clientWidth })
     await page.close()
   })
+  await test('a table chart is drawn and exported above its table, also in a hidden tab', async () => {
+    const table = id => [`{#${id} chart=bar}`, '|= Quarter |= North |', '| Q1 | 120 |', '^ Sales', ''].join('\n')
+    const { page, problems, exportHtml } = await open([table('sales'), ':::: tabs', '::: tab "One"', 'Text', ':::', '::: tab "Two"', table('hidden'), ':::', '::::', ''].join('\n'))
+    await page.waitForFunction(() => window.Chart && Object.keys(Chart.instances).length === 2)
+    await page.locator('figure#sales canvas').waitFor()
+    assert.equal(await page.locator('figure#sales td').last().innerText(), '120')
+    const figures = await page.evaluate(html => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('figure.chart-figure')]
+      .map(figure => [figure.id, figure.querySelector('img')?.src.slice(0, 15), figure.querySelectorAll('table').length]), await exportHtml())
+    assert.deepEqual(figures, [['sales', 'data:image/png;', 1], ['hidden', 'data:image/png;', 1]])
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
   await test('export does not wait for a replaced document', async () => {
     const { page, exportHtml } = await open('Start')
     await page.route('**/chart.umd.js', () => {})
