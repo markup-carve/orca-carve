@@ -67,15 +67,20 @@ function destroyChart(div) {
   const canvas = div.querySelector('canvas')
   if (canvas) Chart.getChart(canvas)?.destroy()
 }
+// Every place Chart.js reads the colors of a dataset from. Settings for types and elements it does not draw are left out.
+function colorScopes(set, { type: chartType, options }) {
+  const type = set?.type || chartType
+  const { datasetElementType, dataElementType } = Chart.defaults.datasets[type] ?? {}
+  return [set, options].flatMap(scope => [scope, scope?.datasets?.[type]])
+    .flatMap(scope => [scope, scope?.elements?.[datasetElementType], scope?.elements?.[dataElementType]])
+}
 // Chart.js drops its palette once the theme sets default colors, so a chart that has several series or slices and
 // no colors of its own asks for the palette.
-function needsPalette({ type, data: { datasets }, options }) {
+function needsPalette(config) {
+  const { type, data: { datasets }, options } = config
   const plugins = options?.plugins
   if (plugins === false || plugins?.colors === false) return false
-  // Chart.js reads a color from each of these and from the elements inside it.
-  const scopes = [...datasets, options, ...Object.values(options?.datasets ?? {})]
-  const settings = scopes.flatMap(scope => [scope, ...Object.values(scope?.elements ?? {})])
-  if (settings.some(item => item?.borderColor || item?.backgroundColor)) return false
+  if (datasets.some(set => colorScopes(set, config).some(scope => scope?.borderColor || scope?.backgroundColor))) return false
   const sliced = [type, ...datasets.map(set => set?.type)].some(name => ['pie', 'doughnut', 'polarArea'].includes(name))
   return sliced ? datasets.every(set => Array.isArray(set?.data)) : datasets.length > 1
 }

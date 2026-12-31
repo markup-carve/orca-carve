@@ -268,6 +268,8 @@ try {
     const places = {
       dataset: (type, element, colors) => ({ dataset: colors }),
       'dataset elements': (type, element, colors) => ({ dataset: { elements: { [element]: colors } } }),
+      'dataset datasets': (type, element, colors) => ({ dataset: { datasets: { [type]: colors } } }),
+      'dataset datasets elements': (type, element, colors) => ({ dataset: { datasets: { [type]: { elements: { [element]: colors } } } } }),
       options: (type, element, colors) => ({ options: colors }),
       'options.elements': (type, element, colors) => ({ options: { elements: { [element]: colors } } }),
       'options.datasets': (type, element, colors) => ({ options: { datasets: { [type]: colors } } }),
@@ -292,6 +294,32 @@ try {
     }), cases)
     assert.deepEqual(drawn.map((result, index) => ({ ...cases[index], ...result })), cases.map(item => ({ ...item, colors: [color], untouched: true })))
     assert.equal(await page.locator('.preview-diagram-error').count(), 0)
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
+  await test('colors for chart types and elements that are not drawn keep the palette', async () => {
+    const colors = { backgroundColor: '#010203', borderColor: '#010203' }
+    const config = (options, dataset, second) => fence('chart', JSON.stringify({ type: 'bar', data: { labels: ['A'], datasets: [{ data: [1], ...dataset }, { data: [2], ...second }] }, options: { animation: false, ...options } }))
+    const { page, problems } = await open([
+      config({ datasets: { line: colors } }),
+      config({ datasets: { line: { elements: { point: colors } } } }),
+      config({ datasets: { bar: { elements: { line: colors } } } }),
+      config({ elements: { line: colors } }),
+      config({}, { elements: { line: colors } }),
+      config({ datasets: { line: { elements: { point: colors } } } }, {}, { type: 'line' }),
+    ].join('\n'))
+    await page.waitForFunction(() => window.Chart && Object.keys(Chart.instances).length === 6)
+    const fills = await page.evaluate(() => [...document.querySelectorAll('#doc canvas')].map(canvas => {
+      const chart = Chart.getChart(canvas)
+      return chart.data.datasets.map((_, index) => chart.getDatasetMeta(index).data[0].options.backgroundColor)
+    }))
+    const accent = await page.evaluate(() => Chart.defaults.backgroundColor)
+    for (const [first, second] of fills.slice(0, 5)) {
+      assert.notEqual(first, second)
+      assert.ok(![first, second].includes(accent))
+    }
+    // The line dataset of a mixed chart does draw points.
+    assert.deepEqual(fills[5], [accent, '#010203'])
     assert.deepEqual(problems, [])
     await page.close()
   })
