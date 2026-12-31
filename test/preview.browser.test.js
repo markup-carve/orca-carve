@@ -275,11 +275,12 @@ try {
       'options.datasets': (type, element, colors) => ({ options: { datasets: { [type]: colors } } }),
       'options.datasets elements': (type, element, colors) => ({ options: { datasets: { [type]: { elements: { [element]: colors } } } } }),
     }
-    const cases = [['bar', 'bar'], ['line', 'line'], ['line', 'point'], ['radar', 'line'], ['scatter', 'point'], ['bubble', 'point'], ['pie', 'arc'], ['doughnut', 'arc'], ['polarArea', 'arc']]
+    const cases = [['bar', 'bar'], ['line', 'line'], ['line', 'point'], ['radar', 'line'], ['scatter', 'point'], ['scatter', 'line'], ['bubble', 'point'], ['pie', 'arc'], ['doughnut', 'arc'], ['polarArea', 'arc']]
       .flatMap(([type, element]) => ['backgroundColor', 'borderColor'].flatMap(key => Object.keys(places).map(place => ({ type, element, key, place }))))
     const { page, problems } = await open(cases.map(({ type, element, key, place }) => {
       const { dataset, options } = places[place](type, element, { [key]: color })
-      const datasets = [{ data: [1, 2], ...dataset }, { data: [2, 3], ...dataset }]
+      const showLine = type === 'scatter' && element === 'line' ? { showLine: true } : {}
+      const datasets = [{ data: [1, 2], ...showLine, ...dataset }, { data: [2, 3], ...showLine, ...dataset }]
       return fence('chart', JSON.stringify({ type, data: { labels: ['A', 'B'], datasets }, options: { animation: false, ...options } }))
     }).join('\n'))
     await page.waitForFunction(count => window.Chart && Object.keys(Chart.instances).length === count, cases.length)

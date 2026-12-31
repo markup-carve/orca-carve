@@ -71,8 +71,10 @@ function destroyChart(div) {
 function colorScopes(set, { type: chartType, options }) {
   const type = set?.type || chartType
   const { datasetElementType, dataElementType } = Chart.defaults.datasets[type] ?? {}
+  // With showLine a scatter chart also draws a line, which its defaults do not name.
+  const lineElement = type === 'scatter' ? 'line' : datasetElementType
   return [set, options].flatMap(scope => [scope, scope?.datasets?.[type]])
-    .flatMap(scope => [scope, scope?.elements?.[datasetElementType], scope?.elements?.[dataElementType]])
+    .flatMap(scope => [scope, scope?.elements?.[lineElement], scope?.elements?.[dataElementType]])
 }
 // Chart.js drops its palette once the theme sets default colors, so a chart that has several series or slices and
 // no colors of its own asks for the palette.
