@@ -72,7 +72,9 @@ function destroyChart(div) {
 function needsPalette({ type, data: { datasets }, options }) {
   const plugins = options?.plugins
   if (plugins === false || plugins?.colors === false) return false
-  const settings = [...datasets, options, ...Object.values(options?.elements ?? {}), ...Object.values(options?.datasets ?? {})]
+  // Chart.js reads a color from each of these and from the elements inside it.
+  const scopes = [...datasets, options, ...Object.values(options?.datasets ?? {})]
+  const settings = scopes.flatMap(scope => [scope, ...Object.values(scope?.elements ?? {})])
   if (settings.some(item => item?.borderColor || item?.backgroundColor)) return false
   const sliced = [type, ...datasets.map(set => set?.type)].some(name => ['pie', 'doughnut', 'polarArea'].includes(name))
   return sliced ? datasets.every(set => Array.isArray(set?.data)) : datasets.length > 1

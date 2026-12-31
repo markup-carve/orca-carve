@@ -263,6 +263,38 @@ try {
     assert.deepEqual(problems, [])
     await page.close()
   })
+  await test('the palette leaves a color alone wherever Chart.js reads it', async () => {
+    const color = '#010203'
+    const places = {
+      dataset: (type, element, colors) => ({ dataset: colors }),
+      'dataset elements': (type, element, colors) => ({ dataset: { elements: { [element]: colors } } }),
+      options: (type, element, colors) => ({ options: colors }),
+      'options.elements': (type, element, colors) => ({ options: { elements: { [element]: colors } } }),
+      'options.datasets': (type, element, colors) => ({ options: { datasets: { [type]: colors } } }),
+      'options.datasets elements': (type, element, colors) => ({ options: { datasets: { [type]: { elements: { [element]: colors } } } } }),
+    }
+    const cases = [['bar', 'bar'], ['line', 'line'], ['line', 'point'], ['radar', 'line'], ['scatter', 'point'], ['bubble', 'point'], ['pie', 'arc'], ['doughnut', 'arc'], ['polarArea', 'arc']]
+      .flatMap(([type, element]) => ['backgroundColor', 'borderColor'].flatMap(key => Object.keys(places).map(place => ({ type, element, key, place }))))
+    const { page, problems } = await open(cases.map(({ type, element, key, place }) => {
+      const { dataset, options } = places[place](type, element, { [key]: color })
+      const datasets = [{ data: [1, 2], ...dataset }, { data: [2, 3], ...dataset }]
+      return fence('chart', JSON.stringify({ type, data: { labels: ['A', 'B'], datasets }, options: { animation: false, ...options } }))
+    }).join('\n'))
+    await page.waitForFunction(count => window.Chart && Object.keys(Chart.instances).length === count, cases.length)
+    const drawn = await page.evaluate(cases => [...document.querySelectorAll('#doc canvas')].map((canvas, index) => {
+      const { element, key } = cases[index]
+      const metas = Chart.getChart(canvas).getSortedVisibleDatasetMetas()
+      const items = metas.flatMap(meta => element === 'line' ? [meta.dataset] : meta.data)
+      const other = key === 'borderColor' ? 'backgroundColor' : 'borderColor'
+      // An arc has a border color of its own, so only its fill can show a palette color.
+      const untouched = items.every(item => (element === 'arc' && other === 'borderColor') || item.options[other] === Chart.defaults[other])
+      return { colors: [...new Set(items.map(item => item.options[key]))], untouched }
+    }), cases)
+    assert.deepEqual(drawn.map((result, index) => ({ ...cases[index], ...result })), cases.map(item => ({ ...item, colors: [color], untouched: true })))
+    assert.equal(await page.locator('.preview-diagram-error').count(), 0)
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
   await test('export does not wait for a replaced document', async () => {
     const { page, exportHtml } = await open('Start')
     await page.route('**/chart.umd.js', () => {})
