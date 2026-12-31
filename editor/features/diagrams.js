@@ -70,9 +70,12 @@ function destroyChart(div) {
 // Chart.js drops its palette once the theme sets default colors, so a chart that has several series or slices and
 // no colors of its own asks for the palette.
 function needsPalette({ type, data: { datasets }, options }) {
-  const colored = item => item?.borderColor || item?.backgroundColor
-  if (datasets.some(colored) || colored(options) || Object.values(options?.elements ?? {}).some(colored)) return false
-  return datasets.length > 1 || ['pie', 'doughnut', 'polarArea'].includes(type)
+  const plugins = options?.plugins
+  if (plugins === false || plugins?.colors === false) return false
+  const settings = [...datasets, options, ...Object.values(options?.elements ?? {}), ...Object.values(options?.datasets ?? {})]
+  if (settings.some(item => item?.borderColor || item?.backgroundColor)) return false
+  const sliced = [type, ...datasets.map(set => set?.type)].some(name => ['pie', 'doughnut', 'polarArea'].includes(name))
+  return sliced ? datasets.every(set => Array.isArray(set?.data)) : datasets.length > 1
 }
 function withPalette(config) {
   const plugins = config.options?.plugins

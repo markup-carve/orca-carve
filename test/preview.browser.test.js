@@ -236,6 +236,33 @@ try {
     assert.deepEqual(problems, [])
     await page.close()
   })
+  await test('the palette leaves chart settings of the author alone', async () => {
+    const two = [{ data: [1, 2] }, { data: [2, 3] }]
+    const config = (type, datasets, options) => fence('chart', JSON.stringify({ type, data: { labels: ['A', 'B'], datasets }, options: { animation: false, ...options } }))
+    const { page, problems } = await open([
+      config('bar', two, { datasets: { bar: { backgroundColor: '#010203' } } }),
+      config('pie', [{ data: [1, 2] }], { datasets: { pie: { backgroundColor: ['#010203', '#040506'] } } }),
+      config('bar', two, { plugins: false }),
+      config('bar', two, { plugins: { colors: false } }),
+      config('pie', [{ data: '12' }]),
+      config(undefined, [{ type: 'pie', data: [1, 2] }]),
+    ].join('\n'))
+    await page.waitForFunction(() => window.Chart && Object.keys(Chart.instances).length === 6)
+    const charts = await page.evaluate(() => [...document.querySelectorAll('#doc canvas')].map(canvas => {
+      const chart = Chart.getChart(canvas)
+      return { fills: chart.getSortedVisibleDatasetMetas().map(meta => meta.data.map(item => item.options.backgroundColor)), legend: Boolean(chart.legend) }
+    }))
+    const accent = await page.evaluate(() => Chart.defaults.backgroundColor)
+    assert.deepEqual(charts[0].fills, [['#010203', '#010203'], ['#010203', '#010203']])
+    assert.deepEqual(charts[1].fills, [['#010203', '#040506']])
+    assert.equal(charts[2].legend, false)
+    assert.deepEqual(charts[3].fills, [[accent, accent], [accent, accent]])
+    assert.deepEqual(charts[4].fills, [[accent, accent]])
+    assert.equal(new Set(charts[5].fills[0]).size, 2)
+    assert.equal(await page.locator('.preview-diagram-error').count(), 0)
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
   await test('export does not wait for a replaced document', async () => {
     const { page, exportHtml } = await open('Start')
     await page.route('**/chart.umd.js', () => {})

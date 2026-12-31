@@ -20,7 +20,7 @@ Exported HTML now holds the finished document with its images and links, and fin
 
 ### Improvements
 
-- The preview follows Carve 0.2.4. A table marked `{chart=bar}`, `{chart=line}` or `{chart=pie}` gets a chart above it. Each series and slice has its own color (#22).
+- The preview follows Carve 0.2.4. A table marked `{chart=bar}`, `{chart=line}` or `{chart=pie}` gets a chart above it. Uncolored series and slices get distinct colors (#22).
 - The render notes say how many more notes are not listed (#14).
 
 **Full Changelog**: https://github.com/markup-carve/orca-carve/compare/v0.2.2...v0.2.3
