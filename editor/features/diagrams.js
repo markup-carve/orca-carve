@@ -67,6 +67,17 @@ function destroyChart(div) {
   const canvas = div.querySelector('canvas')
   if (canvas) Chart.getChart(canvas)?.destroy()
 }
+// Chart.js drops its palette once the theme sets default colors, so a chart that has several series or slices and
+// no colors of its own asks for the palette.
+function needsPalette({ type, data: { datasets }, options }) {
+  const colored = item => item?.borderColor || item?.backgroundColor
+  if (datasets.some(colored) || colored(options) || Object.values(options?.elements ?? {}).some(colored)) return false
+  return datasets.length > 1 || ['pie', 'doughnut', 'polarArea'].includes(type)
+}
+function withPalette(config) {
+  const plugins = config.options?.plugins
+  return { ...config, options: { ...config.options, plugins: { ...plugins, colors: { forceOverride: true, ...plugins?.colors } } } }
+}
 async function drawCharts(divs, theme) {
   try {
     await loadScript('../vendor/chart/chart.umd.js')
@@ -87,7 +98,7 @@ async function drawCharts(divs, theme) {
       if (!config?.data?.datasets?.length) throw new Error('The chart has no data.datasets to draw')
       const canvas = document.createElement('canvas')
       div.replaceChildren(canvas)
-      new Chart(canvas, config)
+      new Chart(canvas, needsPalette(config) ? withPalette(config) : config)
       recovered(div)
     } catch (error) {
       destroyChart(div)

@@ -209,6 +209,33 @@ try {
     assert.deepEqual(problems, [])
     await page.close()
   })
+  await test('series and slices without colors differ and authored colors stay', async () => {
+    const table = (type, ...rows) => [`{chart=${type}}`, ...rows, ''].join('\n')
+    const colored = '{"type":"bar","data":{"labels":["A"],"datasets":[{"data":[1],"backgroundColor":"#010203"},{"data":[2]}]}}'
+    const { page, problems } = await open([
+      table('line', '|= Q |= North |= South |', '| Q1 | 1 | 2 |', '| Q2 | 2 | 3 |'),
+      table('pie', '|= Fruit |= Sold |', '| Apple | 1 |', '| Pear | 2 |'),
+      table('bar', '|= Q |= North |', '| Q1 | 1 |'),
+      fence('chart', colored),
+    ].join('\n'))
+    const colors = () => page.evaluate(() => [...document.querySelectorAll('#doc canvas')].map(canvas => {
+      const chart = Chart.getChart(canvas)
+      const elements = chart.getSortedVisibleDatasetMetas().flatMap(meta => meta.dataset ? [meta.dataset.options.borderColor] : meta.data.map(item => item.options.backgroundColor))
+      return { elements, accent: Chart.defaults.backgroundColor }
+    }))
+    for (const dark of [false, true]) {
+      await page.evaluate(dark => window.changeTheme(dark), dark)
+      await page.waitForFunction(() => window.Chart && document.querySelectorAll('#doc canvas').length === 4 && Object.keys(Chart.instances).length === 4)
+      await page.waitForTimeout(1200)
+      const [line, pie, bar, authored] = await colors()
+      assert.equal(new Set(line.elements).size, 2)
+      assert.equal(new Set(pie.elements).size, 2)
+      assert.deepEqual(bar.elements, [bar.accent])
+      assert.deepEqual(authored.elements, ['#010203', authored.accent])
+    }
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
   await test('export does not wait for a replaced document', async () => {
     const { page, exportHtml } = await open('Start')
     await page.route('**/chart.umd.js', () => {})
