@@ -197,6 +197,133 @@ try {
     await page.waitForFunction(() => { const canvas = document.querySelectorAll('#doc canvas')[1]; return canvas.clientWidth > 0 && canvas.clientWidth === canvas.parentElement.clientWidth })
     await page.close()
   })
+  await test('a table chart is drawn and exported above its table, also in a hidden tab', async () => {
+    const table = id => [`{#${id} chart=bar}`, '|= Quarter |= North |', '| Q1 | 120 |', '^ Sales', ''].join('\n')
+    const { page, problems, exportHtml } = await open([table('sales'), ':::: tabs', '::: tab "One"', 'Text', ':::', '::: tab "Two"', table('hidden'), ':::', '::::', ''].join('\n'))
+    await page.waitForFunction(() => window.Chart && Object.keys(Chart.instances).length === 2)
+    await page.locator('figure#sales canvas').waitFor()
+    assert.equal(await page.locator('figure#sales td').last().innerText(), '120')
+    const figures = await page.evaluate(html => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('figure.chart-figure')]
+      .map(figure => [figure.id, figure.querySelector('img')?.src.slice(0, 15), figure.querySelectorAll('table').length]), await exportHtml())
+    assert.deepEqual(figures, [['sales', 'data:image/png;', 1], ['hidden', 'data:image/png;', 1]])
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
+  await test('series and slices without colors differ and authored colors stay', async () => {
+    const table = (type, ...rows) => [`{chart=${type}}`, ...rows, ''].join('\n')
+    const colored = '{"type":"bar","data":{"labels":["A"],"datasets":[{"data":[1],"backgroundColor":"#010203"},{"data":[2]}]}}'
+    const { page, problems } = await open([
+      table('line', '|= Q |= North |= South |', '| Q1 | 1 | 2 |', '| Q2 | 2 | 3 |'),
+      table('pie', '|= Fruit |= Sold |', '| Apple | 1 |', '| Pear | 2 |'),
+      table('bar', '|= Q |= North |', '| Q1 | 1 |'),
+      fence('chart', colored),
+    ].join('\n'))
+    const colors = () => page.evaluate(() => [...document.querySelectorAll('#doc canvas')].map(canvas => {
+      const chart = Chart.getChart(canvas)
+      const elements = chart.getSortedVisibleDatasetMetas().flatMap(meta => meta.dataset ? [meta.dataset.options.borderColor] : meta.data.map(item => item.options.backgroundColor))
+      return { elements, accent: Chart.defaults.backgroundColor }
+    }))
+    for (const dark of [false, true]) {
+      await page.evaluate(dark => window.changeTheme(dark), dark)
+      await page.waitForFunction(() => window.Chart && document.querySelectorAll('#doc canvas').length === 4 && Object.keys(Chart.instances).length === 4)
+      await page.waitForTimeout(1200)
+      const [line, pie, bar, authored] = await colors()
+      assert.equal(new Set(line.elements).size, 2)
+      assert.equal(new Set(pie.elements).size, 2)
+      assert.deepEqual(bar.elements, [bar.accent])
+      assert.deepEqual(authored.elements, ['#010203', authored.accent])
+    }
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
+  await test('the palette leaves chart settings of the author alone', async () => {
+    const two = [{ data: [1, 2] }, { data: [2, 3] }]
+    const config = (type, datasets, options) => fence('chart', JSON.stringify({ type, data: { labels: ['A', 'B'], datasets }, options: { animation: false, ...options } }))
+    const { page, problems } = await open([
+      config('bar', two, { datasets: { bar: { backgroundColor: '#010203' } } }),
+      config('pie', [{ data: [1, 2] }], { datasets: { pie: { backgroundColor: ['#010203', '#040506'] } } }),
+      config('bar', two, { plugins: false }),
+      config('bar', two, { plugins: { colors: false } }),
+      config('pie', [{ data: '12' }]),
+      config(undefined, [{ type: 'pie', data: [1, 2] }]),
+    ].join('\n'))
+    await page.waitForFunction(() => window.Chart && Object.keys(Chart.instances).length === 6)
+    const charts = await page.evaluate(() => [...document.querySelectorAll('#doc canvas')].map(canvas => {
+      const chart = Chart.getChart(canvas)
+      return { fills: chart.getSortedVisibleDatasetMetas().map(meta => meta.data.map(item => item.options.backgroundColor)), legend: Boolean(chart.legend) }
+    }))
+    const accent = await page.evaluate(() => Chart.defaults.backgroundColor)
+    assert.deepEqual(charts[0].fills, [['#010203', '#010203'], ['#010203', '#010203']])
+    assert.deepEqual(charts[1].fills, [['#010203', '#040506']])
+    assert.equal(charts[2].legend, false)
+    assert.deepEqual(charts[3].fills, [[accent, accent], [accent, accent]])
+    assert.deepEqual(charts[4].fills, [[accent, accent]])
+    assert.equal(new Set(charts[5].fills[0]).size, 2)
+    assert.equal(await page.locator('.preview-diagram-error').count(), 0)
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
+  await test('the palette leaves a color alone wherever Chart.js reads it', async () => {
+    const color = '#010203'
+    const places = {
+      dataset: (type, element, colors) => ({ dataset: colors }),
+      'dataset elements': (type, element, colors) => ({ dataset: { elements: { [element]: colors } } }),
+      'dataset datasets': (type, element, colors) => ({ dataset: { datasets: { [type]: colors } } }),
+      'dataset datasets elements': (type, element, colors) => ({ dataset: { datasets: { [type]: { elements: { [element]: colors } } } } }),
+      options: (type, element, colors) => ({ options: colors }),
+      'options.elements': (type, element, colors) => ({ options: { elements: { [element]: colors } } }),
+      'options.datasets': (type, element, colors) => ({ options: { datasets: { [type]: colors } } }),
+      'options.datasets elements': (type, element, colors) => ({ options: { datasets: { [type]: { elements: { [element]: colors } } } } }),
+    }
+    const cases = [['bar', 'bar'], ['line', 'line'], ['line', 'point'], ['radar', 'line'], ['scatter', 'point'], ['scatter', 'line'], ['bubble', 'point'], ['pie', 'arc'], ['doughnut', 'arc'], ['polarArea', 'arc']]
+      .flatMap(([type, element]) => ['backgroundColor', 'borderColor'].flatMap(key => Object.keys(places).map(place => ({ type, element, key, place }))))
+    const { page, problems } = await open(cases.map(({ type, element, key, place }) => {
+      const { dataset, options } = places[place](type, element, { [key]: color })
+      const showLine = type === 'scatter' && element === 'line' ? { showLine: true } : {}
+      const datasets = [{ data: [1, 2], ...showLine, ...dataset }, { data: [2, 3], ...showLine, ...dataset }]
+      return fence('chart', JSON.stringify({ type, data: { labels: ['A', 'B'], datasets }, options: { animation: false, ...options } }))
+    }).join('\n'))
+    await page.waitForFunction(count => window.Chart && Object.keys(Chart.instances).length === count, cases.length)
+    const drawn = await page.evaluate(cases => [...document.querySelectorAll('#doc canvas')].map((canvas, index) => {
+      const { element, key } = cases[index]
+      const metas = Chart.getChart(canvas).getSortedVisibleDatasetMetas()
+      const items = metas.flatMap(meta => element === 'line' ? [meta.dataset] : meta.data)
+      const other = key === 'borderColor' ? 'backgroundColor' : 'borderColor'
+      // An arc has a border color of its own, so only its fill can show a palette color.
+      const untouched = items.every(item => (element === 'arc' && other === 'borderColor') || item.options[other] === Chart.defaults[other])
+      return { colors: [...new Set(items.map(item => item.options[key]))], untouched }
+    }), cases)
+    assert.deepEqual(drawn.map((result, index) => ({ ...cases[index], ...result })), cases.map(item => ({ ...item, colors: [color], untouched: true })))
+    assert.equal(await page.locator('.preview-diagram-error').count(), 0)
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
+  await test('colors for chart types and elements that are not drawn keep the palette', async () => {
+    const colors = { backgroundColor: '#010203', borderColor: '#010203' }
+    const config = (options, dataset, second) => fence('chart', JSON.stringify({ type: 'bar', data: { labels: ['A'], datasets: [{ data: [1], ...dataset }, { data: [2], ...second }] }, options: { animation: false, ...options } }))
+    const { page, problems } = await open([
+      config({ datasets: { line: colors } }),
+      config({ datasets: { line: { elements: { point: colors } } } }),
+      config({ datasets: { bar: { elements: { line: colors } } } }),
+      config({ elements: { line: colors } }),
+      config({}, { elements: { line: colors } }),
+      config({ datasets: { line: { elements: { point: colors } } } }, {}, { type: 'line' }),
+    ].join('\n'))
+    await page.waitForFunction(() => window.Chart && Object.keys(Chart.instances).length === 6)
+    const fills = await page.evaluate(() => [...document.querySelectorAll('#doc canvas')].map(canvas => {
+      const chart = Chart.getChart(canvas)
+      return chart.data.datasets.map((_, index) => chart.getDatasetMeta(index).data[0].options.backgroundColor)
+    }))
+    const accent = await page.evaluate(() => Chart.defaults.backgroundColor)
+    for (const [first, second] of fills.slice(0, 5)) {
+      assert.notEqual(first, second)
+      assert.ok(![first, second].includes(accent))
+    }
+    // The line dataset of a mixed chart does draw points.
+    assert.deepEqual(fills[5], [accent, '#010203'])
+    assert.deepEqual(problems, [])
+    await page.close()
+  })
   await test('export does not wait for a replaced document', async () => {
     const { page, exportHtml } = await open('Start')
     await page.route('**/chart.umd.js', () => {})

@@ -13,25 +13,40 @@
     function language(name, separator) {
         return function () {
             var escaped = separator === ',' ? ',' : '\\t';
+            // A lone CR is text of its field, not a line end (C2-B-010, C2-B-226).
+            var text = '(?:[^' + escaped + '\\r\\n]|\\r(?!\\n))+';
             var quoted = {
                 scope: 'string',
-                begin: new RegExp('(?<=^' + (separator === ',' ? '[ \\t]*' : ' *') + '|' + escaped + ')"'),
-                end: /"(?!")/,
+                begin: new RegExp('(?<=^(?<![^\\n])' + (separator === ',' ? '[ \\t]*' : ' *') + '|' + escaped + ')"'),
+                // The text's end closes it too: the next fence starts anew.
+                end: /"(?!")|(?![\s\S])/,
                 contains: [{ scope: 'char.escape', match: /""/ }],
             };
             var punctuation = { scope: 'operator', match: new RegExp(escaped) };
-            var indent = { match: separator === ',' ? /^[ \t]+(?=")/ : /^ +(?=")/ };
-            var field = { scope: 'string', match: new RegExp('[^' + escaped + '\\r\\n]+') };
-            return {
+            var indent = { match: separator === ',' ? /^(?<![^\n])[ \t]+(?=")/ : /^(?<![^\n]) +(?=")/ };
+            var field = { scope: 'string', match: new RegExp(text) };
+            // The Carve grammar sets `headerRows` for the next text; without it one row is the header.
+            var rows = 1;
+            var definition = {
                 name: name,
                 aliases: [name.toLowerCase()],
+                headerRows: undefined,
                 contains: [
                     {
-                        begin: /(?<![\s\S])(?=[\s\S])/,
-                        end: /$/,
+                        // A fence body starts at the opener's line end.
+                        begin: /(?<![\s\S])(?:\r?\n)?(?=[\s\S])/,
+                        'on:begin': function (match, response) {
+                            rows = definition.headerRows === undefined ? 1 : definition.headerRows;
+                            definition.headerRows = undefined;
+                            if (rows === 0) response.ignoreMatch();
+                        },
+                        end: /\r?\n|(?![\s\S])/,
+                        'on:end': function (match, response) {
+                            if (match[0] !== '' && --rows > 0) response.ignoreMatch();
+                        },
                         contains: [indent, quoted, punctuation, {
                             scope: 'attr',
-                            match: new RegExp('[^' + escaped + '\\r\\n]+'),
+                            match: new RegExp(text),
                         }],
                     },
                     indent,
@@ -40,6 +55,7 @@
                     field,
                 ],
             };
+            return definition;
         };
     }
     return { csv: language('CSV', ','), tsv: language('TSV', '\t') };

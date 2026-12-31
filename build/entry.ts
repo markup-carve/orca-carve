@@ -19,6 +19,7 @@ export const PREVIEW_EXTENSIONS = [
   'carve.mathBlock',
   'carve.fencedRender.mermaid',
   'carve.fencedRender.chart',
+  'carve.tableChart',
   'carve.imgFence.image',
   'carve.imgFence.img',
   'carve.headingReference',

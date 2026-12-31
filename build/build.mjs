@@ -12,12 +12,15 @@ const carveJs = resolve(process.env.CARVE_JS ?? join(root, '..', 'carve-js'))
 const carveCss = resolve(process.env.CARVE_CSS ?? join(root, '..', 'carve-css'))
 const carveGrammars = resolve(process.env.CARVE_GRAMMARS ?? join(root, '..', 'carve-grammars'))
 
-// cli/flags.ts imports node:path only for --output checks the preview never runs.
-const nodePathShim = {
-  name: 'node-path-shim',
+// cli/flags.ts imports the file system only through same-file.ts, for report path checks the preview never runs.
+const sameFileShim = {
+  name: 'same-file-shim',
   setup(b) {
-    b.onResolve({ filter: /^node:path$/ }, () => ({ path: 'node-path', namespace: 'shim' }))
-    b.onLoad({ filter: /.*/, namespace: 'shim' }, () => ({ contents: 'export const resolve = (p) => p', loader: 'js' }))
+    b.onResolve({ filter: /^\.\/same-file\.ts$/ }, () => ({ path: 'same-file', namespace: 'shim' }))
+    b.onLoad({ filter: /.*/, namespace: 'shim' }, () => ({
+      contents: "export const reportReplaces = () => { throw new Error('No file system in the preview') }",
+      loader: 'js',
+    }))
     b.onResolve({ filter: /^\.\.\/\.\.\/carve-js\// }, (args) => ({ path: join(carveJs, args.path.slice('../../carve-js/'.length)) }))
   },
 }
@@ -32,7 +35,7 @@ await build({
   target: 'es2022',
   legalComments: 'none',
   outfile: join(root, 'vendor', 'carve-preview.js'),
-  plugins: [nodePathShim],
+  plugins: [sameFileShim],
   logLevel: 'info',
 })
 

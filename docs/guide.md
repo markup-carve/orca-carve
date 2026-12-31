@@ -13,7 +13,7 @@ The preview follows Orca's dark or light theme.
 
 ## Preview tools
 
-Code fences show a language label and a **Copy** button. JavaScript, PHP, Carve, CSV, TSV, and other languages supported by the bundled highlighter receive syntax coloring. Inline and display math use KaTeX. Mermaid and chart fences render diagrams and Chart.js charts. The diagram libraries load when a document uses them.
+Code fences show a language label and a **Copy** button. JavaScript, PHP, Carve, CSV, TSV, and other languages supported by the bundled highlighter receive syntax coloring. Inline and display math use KaTeX. Mermaid and chart fences render diagrams and Chart.js charts. A table with the attribute `chart=bar`, `chart=line` or `chart=pie` gets a chart above it. The first column holds the labels, and the other cells hold plain numbers. If a table cannot be drawn, it stays a table and a render note says why. The diagram libraries load when a document uses them.
 
 The renderer also supports tables, code groups, callouts, tabs, details, admonitions, task lists, footnotes, glossary entries, and table of contents directives. Open the outline with the menu button at the top right. Heading link buttons copy an in-page link. Internal links scroll to their target. **Copy HTML** copies a standalone document; **Export HTML** saves one through Orca's desktop save dialog. Both include the latest edit and wait until its diagrams are drawn. They fail while the preview shows a render error. Images and relative links leave the preview as you wrote them, so a relative path resolves from the folder where you save the file.
 

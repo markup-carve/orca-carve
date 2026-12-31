@@ -67,6 +67,29 @@ function destroyChart(div) {
   const canvas = div.querySelector('canvas')
   if (canvas) Chart.getChart(canvas)?.destroy()
 }
+// Every place Chart.js reads the colors of a dataset from. Settings for types and elements it does not draw are left out.
+function colorScopes(set, { type: chartType, options }) {
+  const type = set?.type || chartType
+  const { datasetElementType, dataElementType } = Chart.defaults.datasets[type] ?? {}
+  // With showLine a scatter chart also draws a line, which its defaults do not name.
+  const lineElement = type === 'scatter' ? 'line' : datasetElementType
+  return [set, options].flatMap(scope => [scope, scope?.datasets?.[type]])
+    .flatMap(scope => [scope, scope?.elements?.[lineElement], scope?.elements?.[dataElementType]])
+}
+// Chart.js drops its palette once the theme sets default colors, so a chart that has several series or slices and
+// no colors of its own asks for the palette.
+function needsPalette(config) {
+  const { type, data: { datasets }, options } = config
+  const plugins = options?.plugins
+  if (plugins === false || plugins?.colors === false) return false
+  if (datasets.some(set => colorScopes(set, config).some(scope => scope?.borderColor || scope?.backgroundColor))) return false
+  const sliced = [type, ...datasets.map(set => set?.type)].some(name => ['pie', 'doughnut', 'polarArea'].includes(name))
+  return sliced ? datasets.every(set => Array.isArray(set?.data)) : datasets.length > 1
+}
+function withPalette(config) {
+  const plugins = config.options?.plugins
+  return { ...config, options: { ...config.options, plugins: { ...plugins, colors: { forceOverride: true, ...plugins?.colors } } } }
+}
 async function drawCharts(divs, theme) {
   try {
     await loadScript('../vendor/chart/chart.umd.js')
@@ -87,7 +110,7 @@ async function drawCharts(divs, theme) {
       if (!config?.data?.datasets?.length) throw new Error('The chart has no data.datasets to draw')
       const canvas = document.createElement('canvas')
       div.replaceChildren(canvas)
-      new Chart(canvas, config)
+      new Chart(canvas, needsPalette(config) ? withPalette(config) : config)
       recovered(div)
     } catch (error) {
       destroyChart(div)
